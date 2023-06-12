@@ -58,7 +58,7 @@ spec:
 EOF
 
 echo "Installing Knative serving ..."
-pushd "${SCRIPT_DIR}"/../../overlays/knative >/dev/null
+pushd "${SCRIPT_DIR}"/../../overlays/knative/default >/dev/null
   curl -s -O -L https://github.com/knative/serving/releases/download/${KNATIVE_VERSION}/serving-core.yaml
   curl -s -O -L https://github.com/knative/net-istio/releases/download/${KNATIVE_VERSION}/release.yaml
 
@@ -66,7 +66,7 @@ pushd "${SCRIPT_DIR}"/../../overlays/knative >/dev/null
   sed -i 's/8443:/"8443":/g' release.yaml
 popd
 
-for i in 1 2 3 ; do kubectl apply -k test/overlays/knative && break || sleep 15; done
+for i in 1 2 3 ; do kubectl apply -k test/overlays/knative/overlays/istio && break || sleep 15; done
 
 echo "Waiting for Knative to be ready ..."
 kubectl wait --for=condition=Ready pods --all --timeout=300s -n knative-serving -l 'app in (webhook, activator,autoscaler,autoscaler-hpa,controller,net-istio-controller,net-istio-webhook)'
