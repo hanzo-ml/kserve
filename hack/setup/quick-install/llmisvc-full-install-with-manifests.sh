@@ -83837,10 +83837,6 @@ get_kserve_core_manifest() {
 apiVersion: v1
 kind: Namespace
 metadata:
-  labels:
-    control-plane: llmisvc-controller-manager
-    controller-tools.k8s.io: "1.0"
-    istio-injection: disabled
   name: kserve
 ---
 apiVersion: v1
