@@ -120167,6 +120167,9 @@ spec:
           - containerPort: 9090
             name: metrics
             protocol: TCP
+          - containerPort: 5557
+            name: zmq
+            protocol: TCP
           readinessProbe:
             failureThreshold: 3
             grpc:
