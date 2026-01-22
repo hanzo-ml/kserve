@@ -1320,7 +1320,7 @@ install_kserve() {
 
         # Install KServe CRDs from local chart
         log_info "Installing KServe CRDs..."
-        helm install "${KSERVE_CRD_RELEASE_NAME}" "${CHARTS_DIR}/${CRD_DIR_NAME}" \
+        helm upgrade --install "${KSERVE_CRD_RELEASE_NAME}" "${CHARTS_DIR}/${CRD_DIR_NAME}" \
             --namespace "${KSERVE_NAMESPACE}" \
             --create-namespace \
             --wait \
@@ -1328,7 +1328,7 @@ install_kserve() {
 
         # Install KServe resources from local chart
         log_info "Installing KServe resources..."
-        helm install "${KSERVE_RELEASE_NAME}" "${CHARTS_DIR}/${CORE_DIR_NAME}" \
+        helm upgrade --install "${KSERVE_RELEASE_NAME}" "${CHARTS_DIR}/${CORE_DIR_NAME}" \
             --namespace "${KSERVE_NAMESPACE}" \
             --create-namespace \
             --wait \
@@ -1341,7 +1341,7 @@ install_kserve() {
 
         # Install KServe CRDs
         log_info "Installing KServe CRDs..."
-        helm install "${KSERVE_CRD_RELEASE_NAME}" \
+        helm upgrade --install "${KSERVE_CRD_RELEASE_NAME}" \
             oci://ghcr.io/kserve/charts/${CRD_DIR_NAME} \
             --version "${KSERVE_VERSION}" \
             --namespace "${KSERVE_NAMESPACE}" \
@@ -1351,7 +1351,7 @@ install_kserve() {
 
         # Install KServe resources
         log_info "Installing KServe resources..."
-        if ! helm install "${KSERVE_RELEASE_NAME}" \
+        if ! helm upgrade --install "${KSERVE_RELEASE_NAME}" \
             oci://ghcr.io/kserve/charts/${KSERVE_RELEASE_NAME} \
             --version "${KSERVE_VERSION}" \
             --namespace "${KSERVE_NAMESPACE}" \
@@ -43504,6 +43504,25 @@ spec:
                     type: object
                   scheduler:
                     properties:
+                      config:
+                        properties:
+                          inline:
+                            type: object
+                            x-kubernetes-preserve-unknown-fields: true
+                          ref:
+                            properties:
+                              key:
+                                type: string
+                              name:
+                                default: ""
+                                type: string
+                              optional:
+                                type: boolean
+                            required:
+                            - key
+                            type: object
+                            x-kubernetes-map-type: atomic
+                        type: object
                       pool:
                         properties:
                           ref:
@@ -64000,6 +64019,25 @@ spec:
                     type: object
                   scheduler:
                     properties:
+                      config:
+                        properties:
+                          inline:
+                            type: object
+                            x-kubernetes-preserve-unknown-fields: true
+                          ref:
+                            properties:
+                              key:
+                                type: string
+                              name:
+                                default: ""
+                                type: string
+                              optional:
+                                type: boolean
+                            required:
+                            - key
+                            type: object
+                            x-kubernetes-map-type: atomic
+                        type: object
                       pool:
                         properties:
                           ref:
@@ -84652,6 +84690,25 @@ spec:
                     type: object
                   scheduler:
                     properties:
+                      config:
+                        properties:
+                          inline:
+                            type: object
+                            x-kubernetes-preserve-unknown-fields: true
+                          ref:
+                            properties:
+                              key:
+                                type: string
+                              name:
+                                default: ""
+                                type: string
+                              optional:
+                                type: boolean
+                            required:
+                            - key
+                            type: object
+                            x-kubernetes-map-type: atomic
+                        type: object
                       pool:
                         properties:
                           ref:
@@ -105300,6 +105357,25 @@ spec:
                     type: object
                   scheduler:
                     properties:
+                      config:
+                        properties:
+                          inline:
+                            type: object
+                            x-kubernetes-preserve-unknown-fields: true
+                          ref:
+                            properties:
+                              key:
+                                type: string
+                              name:
+                                default: ""
+                                type: string
+                              optional:
+                                type: boolean
+                            required:
+                            - key
+                            type: object
+                            x-kubernetes-map-type: atomic
+                        type: object
                       pool:
                         properties:
                           ref:
@@ -118133,8 +118209,11 @@ rules:
   - ""
   resources:
   - configmaps
+  - pods
   verbs:
   - get
+  - list
+  - watch
 - apiGroups:
   - ""
   resources:
@@ -118143,14 +118222,6 @@ rules:
   - create
   - patch
   - update
-- apiGroups:
-  - ""
-  resources:
-  - pods
-  verbs:
-  - get
-  - list
-  - watch
 - apiGroups:
   - ""
   resources:
