@@ -83942,7 +83942,7 @@ rules:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
-  name: llmisvc-manager-role
+  name: kserve-llmisvc-manager-role
 rules:
 - nonResourceURLs:
   - /metrics
@@ -84128,7 +84128,7 @@ metadata:
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
-  name: llmisvc-manager-role
+  name: kserve-llmisvc-manager-role
 subjects:
 - kind: ServiceAccount
   name: llmisvc-controller-manager
