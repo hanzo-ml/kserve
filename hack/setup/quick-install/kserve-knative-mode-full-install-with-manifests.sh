@@ -510,8 +510,8 @@ UV_VERSION=0.7.8
 RUFF_VERSION=0.14.13
 KIND_VERSION=v0.30.0
 CERT_MANAGER_VERSION=v1.17.0
-ENVOY_GATEWAY_VERSION=v1.5.0
-ENVOY_AI_GATEWAY_VERSION=v0.4.0
+ENVOY_GATEWAY_VERSION=v1.6.3
+ENVOY_AI_GATEWAY_VERSION=v0.5.0
 KNATIVE_OPERATOR_VERSION=v1.16.0
 KNATIVE_SERVING_VERSION=1.15.2
 KEDA_OTEL_ADDON_VERSION=v0.0.6
@@ -520,8 +520,8 @@ ISTIO_VERSION=1.27.1
 KEDA_VERSION=2.17.2
 OPENTELEMETRY_OPERATOR_VERSION=0.74.3
 LWS_VERSION=v0.7.0
-GATEWAY_API_VERSION=v1.3.0
-GIE_VERSION=v1.2.0
+GATEWAY_API_VERSION=v1.4.1
+GIE_VERSION=v1.3.0
 
 #================================================
 # Global Variables (from global-vars.env)
@@ -42141,9 +42141,6 @@ spec:
                                                       enum:
                                                       - 301
                                                       - 302
-                                                      - 303
-                                                      - 307
-                                                      - 308
                                                       type: integer
                                                   type: object
                                                 responseHeaderModifier:
@@ -42745,9 +42742,6 @@ spec:
                                                 enum:
                                                 - 301
                                                 - 302
-                                                - 303
-                                                - 307
-                                                - 308
                                                 type: integer
                                             type: object
                                           responseHeaderModifier:
@@ -62737,9 +62731,6 @@ spec:
                                                       enum:
                                                       - 301
                                                       - 302
-                                                      - 303
-                                                      - 307
-                                                      - 308
                                                       type: integer
                                                   type: object
                                                 responseHeaderModifier:
@@ -63341,9 +63332,6 @@ spec:
                                                 enum:
                                                 - 301
                                                 - 302
-                                                - 303
-                                                - 307
-                                                - 308
                                                 type: integer
                                             type: object
                                           responseHeaderModifier:
@@ -83337,9 +83325,6 @@ spec:
                                                       enum:
                                                       - 301
                                                       - 302
-                                                      - 303
-                                                      - 307
-                                                      - 308
                                                       type: integer
                                                   type: object
                                                 responseHeaderModifier:
@@ -83941,9 +83926,6 @@ spec:
                                                 enum:
                                                 - 301
                                                 - 302
-                                                - 303
-                                                - 307
-                                                - 308
                                                 type: integer
                                             type: object
                                           responseHeaderModifier:
@@ -104009,9 +103991,6 @@ spec:
                                                       enum:
                                                       - 301
                                                       - 302
-                                                      - 303
-                                                      - 307
-                                                      - 308
                                                       type: integer
                                                   type: object
                                                 responseHeaderModifier:
@@ -104613,9 +104592,6 @@ spec:
                                                 enum:
                                                 - 301
                                                 - 302
-                                                - 303
-                                                - 307
-                                                - 308
                                                 type: integer
                                             type: object
                                           responseHeaderModifier:
