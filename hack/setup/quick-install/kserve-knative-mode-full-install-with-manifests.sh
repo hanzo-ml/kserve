@@ -43303,6 +43303,9 @@ spec:
                             - targetPortNumber
                             type: object
                         type: object
+                      replicas:
+                        format: int32
+                        type: integer
                       template:
                         properties:
                           activeDeadlineSeconds:
@@ -63842,6 +63845,9 @@ spec:
                             - targetPorts
                             type: object
                         type: object
+                      replicas:
+                        format: int32
+                        type: integer
                       template:
                         properties:
                           activeDeadlineSeconds:
@@ -84487,6 +84493,9 @@ spec:
                             - targetPortNumber
                             type: object
                         type: object
+                      replicas:
+                        format: int32
+                        type: integer
                       template:
                         properties:
                           activeDeadlineSeconds:
@@ -105183,6 +105192,9 @@ spec:
                             - targetPorts
                             type: object
                         type: object
+                      replicas:
+                        format: int32
+                        type: integer
                       template:
                         properties:
                           activeDeadlineSeconds:
@@ -117574,6 +117586,18 @@ rules:
   - subjectaccessreviews
   verbs:
   - create
+- apiGroups:
+  - coordination.k8s.io
+  resources:
+  - leases
+  verbs:
+  - create
+  - delete
+  - get
+  - list
+  - patch
+  - update
+  - watch
 - apiGroups:
   - discovery.k8s.io
   resources:
