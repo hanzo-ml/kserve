@@ -3,8 +3,6 @@ kind: Kustomization
 
 resources:
 - ../../../runtimes
-- ../../../storagecontainers
-
 
 images:
 - name: kserve/sklearnserver
@@ -19,6 +17,9 @@ images:
 - name: kserve/paddleserver
   newTag: latest
 
+- name: kserve/predictiveserver
+  newTag: latest
+  
 - name: kserve/lgbserver
   newTag: latest
 

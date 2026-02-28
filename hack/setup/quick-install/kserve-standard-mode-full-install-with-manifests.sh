@@ -136,18 +136,19 @@ log_warning() {
 }
 
 is_positive() {
-  input_val=$1
-  if [[ z$input_val == z ]]; then
-    input_val="no"
-  fi
+  local input_val="${1:-no}"
 
-  if [[ $input_val == '0' || $input_val == "true" || $input_val == 'True' || $input_val == 'yes' || $input_val == 'Yes' || $input_val == 'y' || $input_val == 'Y' ]]; then
-    echo 0
-  elif [[ $input_val == '1' || $input_val == 'false' || $input_val == 'False' || $input_val == 'no' || $input_val == 'No' || $input_val == 'n' || $input_val == 'N' ]]; then
-    echo 1
-  else    
-    echo 2
-  fi
+  case "${input_val}" in
+    0|true|True|yes|Yes|y|Y)
+      return 0  # Success - truthy
+      ;;
+    1|false|False|no|No|n|N)
+      return 1  # Failure - falsy
+      ;;
+    *)
+      return 2  # Invalid input
+      ;;
+  esac
 }
 
 
@@ -386,7 +387,11 @@ update_isvc_config() {
             # Apply each update
             reduce $updates[] as $item (.;
                 if .data[$item.data_key] == null or .data[$item.data_key] == "" then
-                    .
+                    .data[$item.data_key] = (
+                        {}
+                        | setpath_safe($item.path | split("."); $item.value)
+                        | tojson
+                    )
                 else
                     .data[$item.data_key] |= (
                         fromjson
@@ -436,11 +441,117 @@ command_exists() {
     command -v "$1" &>/dev/null
 }
 
+# Retry a command with delay between attempts
+# Usage: retry_command <max_attempts> <delay_seconds> <command...>
+# Example: retry_command 3 5 kubectl apply -k "${RUNTIMES_DIR}"
+# Returns: 0 on success, 1 on failure after all attempts
+retry_command() {
+    local max_attempts="$1"
+    local delay="$2"
+    shift 2
+    local attempt=1
+
+    while [ $attempt -le $max_attempts ]; do
+        if "$@" 2>&1; then
+            return 0
+        fi
+
+        if [ $attempt -lt $max_attempts ]; then
+            log_warning "Command failed, retrying in ${delay} seconds... (attempt $attempt/$max_attempts)"
+            sleep "$delay"
+        else
+            log_error "Command failed after $max_attempts attempts"
+            return 1
+        fi
+        attempt=$((attempt + 1))
+    done
+}
+
 # Compare semantic versions (returns 0 if v1 >= v2, 1 otherwise)
 # Usage: version_gte "v3.17.3" "v3.16.0"
 # Example: version_gte "$current_version" "$required_version" && echo "OK"
 version_gte() {
     [ "$1" = "$(printf '%s\n' "$1" "$2" | sort -V | tail -1)" ]
+}
+
+# ============================================================================
+# Shared Resources Configuration (for dual KServe + LLMISVC installation)
+# ============================================================================
+
+determine_shared_resources_config() {
+    local install_mode="${1}"
+    local enable_kserve="${2}"
+    local enable_llmisvc="${3}"
+
+    if ! is_positive "${enable_kserve}" && ! is_positive "${enable_llmisvc}"; then
+        return
+    fi
+
+    log_info "Determining shared resources configuration (KSERVE=${enable_kserve}, LLMISVC=${enable_llmisvc})..."
+
+    if [ "${install_mode}" = "helm" ]; then
+        determine_shared_resources_helm "${enable_kserve}" "${enable_llmisvc}"
+    elif [ "${install_mode}" = "kustomize" ]; then
+        determine_shared_resources_kustomize
+    else
+        log_error "INSTALL_MODE not set. Must be 'helm' or 'kustomize'"
+        exit 1
+    fi
+}
+
+determine_shared_resources_helm() {
+    local enable_kserve="${1}"
+    local enable_llmisvc="${2}"
+
+    local kserve_installed=$(helm list -n "${KSERVE_NAMESPACE}" -q 2>/dev/null | grep -c "^kserve-resources$" || true)
+    local llmisvc_installed=$(helm list -n "${KSERVE_NAMESPACE}" -q 2>/dev/null | grep -c "^kserve-llmisvc-resources$" || true)
+
+    if [ "${kserve_installed}" = "0" ] && [ "${llmisvc_installed}" = "0" ]; then
+        # First installation - check which components are being enabled
+        if is_positive "${enable_kserve}" && is_positive "${enable_llmisvc}"; then
+            # Both enabled: kserve-resources installs first and creates shared resources
+            log_info "[Helm] First install (both) - kserve-resources creates shared resources, llmisvc-resources does not"
+            LLMISVC_EXTRA_ARGS="${LLMISVC_EXTRA_ARGS:-} --set kserve.createSharedResources=false"
+        elif is_positive "${enable_kserve}" && ! is_positive "${enable_llmisvc}"; then
+            # Only kserve enabled: kserve-resources creates shared resources
+            log_info "[Helm] First install (kserve only) - kserve-resources will create shared resources"
+            # Use default value (true) - no extra args needed
+        elif ! is_positive "${enable_kserve}" && is_positive "${enable_llmisvc}"; then
+            # Only llmisvc enabled: llmisvc-resources creates shared resources
+            log_info "[Helm] First install (llmisvc only) - llmisvc-resources will create shared resources"
+            # Use default value (true) - no extra args needed
+        else
+            # Neither enabled - shouldn't reach here
+            log_error "[Helm] No components enabled"
+            return 1
+        fi
+    elif [ "${kserve_installed}" = "1" ] && [ "${llmisvc_installed}" = "0" ]; then
+        log_info "[Helm] Only kserve-resources installed - setting createSharedResources=false for LLMISVC"
+        LLMISVC_EXTRA_ARGS="${LLMISVC_EXTRA_ARGS:-} --set kserve.createSharedResources=false"
+    elif [ "${kserve_installed}" = "0" ] && [ "${llmisvc_installed}" = "1" ]; then
+        log_info "[Helm] Only kserve-llmisvc-resources installed - setting createSharedResources=false for KSERVE"
+        KSERVE_EXTRA_ARGS="${KSERVE_EXTRA_ARGS:-} --set kserve.createSharedResources=false"
+    else
+        local kserve_has_false=$(helm get values kserve-resources -n "${KSERVE_NAMESPACE}" 2>/dev/null | grep -c "createSharedResources: false" || true)
+
+        if [ "${kserve_has_false}" = "1" ]; then
+            log_info "[Helm] Maintaining createSharedResources=false for KSERVE"
+            KSERVE_EXTRA_ARGS="${KSERVE_EXTRA_ARGS:-} --set kserve.createSharedResources=false"
+        else
+            log_info "[Helm] Setting createSharedResources=false for LLMISVC"
+            LLMISVC_EXTRA_ARGS="${LLMISVC_EXTRA_ARGS:-} --set kserve.createSharedResources=false"
+        fi
+    fi
+}
+
+determine_shared_resources_kustomize() {
+    KSERVE_INSTALLED=$(kubectl get deployment kserve-controller-manager -n "${KSERVE_NAMESPACE}" 2>/dev/null | grep -c "kserve-controller-manager" || true)
+    LLMISVC_INSTALLED=$(kubectl get deployment llmisvc-controller-manager -n "${KSERVE_NAMESPACE}" 2>/dev/null | grep -c "llmisvc-controller-manager" || true)
+    
+    export KSERVE_INSTALLED
+    export LLMISVC_INSTALLED
+
+    log_info "[Kustomize] Installation status(0: not installed, 1: installed): KSERVE=${KSERVE_INSTALLED}, LLMISVC=${LLMISVC_INSTALLED}"
 }
 
 # ============================================================================
@@ -491,17 +602,21 @@ fi
 
 export PATH="${BIN_DIR}:${PATH}"
 
-UNINSTALL="${UNINSTALL:-false}"
 REINSTALL="${REINSTALL:-false}"
+UNINSTALL="${UNINSTALL:-false}"
+FORCE_UPGRADE="${FORCE_UPGRADE:-false}"
 
 if [[ "$*" == *"--uninstall"* ]]; then
     UNINSTALL=true
 elif [[ "$*" == *"--reinstall"* ]]; then
     REINSTALL=true
+elif [[ "$*" == *"--force-upgrade"* ]]; then
+    FORCE_UPGRADE=true
 fi
 
 export REINSTALL
 export UNINSTALL
+export FORCE_UPGRADE
 
 # RELEASE mode (from definition file)
 RELEASE="false"
@@ -552,7 +667,9 @@ ISTIO_NAMESPACE="${ISTIO_NAMESPACE:-istio-system}"
 GATEWAY_NAMESPACE="${GATEWAY_NAMESPACE:-kserve}"
 DEPLOYMENT_MODE="${DEPLOYMENT_MODE:-Knative}"
 GATEWAY_NETWORK_LAYER="${GATEWAY_NETWORK_LAYER:-false}"
-LLMISVC="${LLMISVC:-false}"
+ENABLE_KSERVE="${ENABLE_KSERVE:-true}"
+ENABLE_LLMISVC="${ENABLE_LLMISVC:-false}"
+ENABLE_LOCALMODEL="${ENABLE_LOCALMODEL:-false}"
 EMBED_MANIFESTS="${EMBED_MANIFESTS:-false}"
 EMBED_TEMPLATES="${EMBED_TEMPLATES:-false}"
 KSERVE_CUSTOM_ISVC_CONFIGS="${KSERVE_CUSTOM_ISVC_CONFIGS:-}"
@@ -561,19 +678,23 @@ KSERVE_CUSTOM_ISVC_CONFIGS="${KSERVE_CUSTOM_ISVC_CONFIGS:-}"
 # Component-Specific Variables
 #================================================
 
-KSERVE_CRD_DIRS=(
-"${REPO_ROOT}/config/crd/full"
-"${REPO_ROOT}/config/crd/full/llmisvc"
-"${REPO_ROOT}/config/crd/full/localmodel"
-)
-KSERVE_CONFIG_DIR="${REPO_ROOT}/config/overlays/all"
+SET_KSERVE_VERSION="${SET_KSERVE_VERSION:-}"
+SET_KSERVE_REGISTRY="${SET_KSERVE_REGISTRY:-}"
+KSERVE_VERSION="${SET_KSERVE_VERSION}"
+ENABLE_KSERVE="${ENABLE_KSERVE:-${KSERVE:-true}}"
+ENABLE_LLMISVC="${ENABLE_LLMISVC:-${LLMISVC:-false}}"
+ENABLE_LOCALMODEL="${ENABLE_LOCALMODEL:-${LOCALMODEL:-false}}"
 KSERVE_OVERLAY_DIR="${KSERVE_OVERLAY_DIR:-}"
-TARGET_DEPLOYMENT_NAMES=(
-"kserve-controller-manager"
-"kserve-localmodel-controller-manager"
-"llmisvc-controller-manager"
-)
-INSTALL_RUNTIMES="${INSTALL_RUNTIMES:-false}"
+USE_LOCAL_CONFIGMAP="${USE_LOCAL_CONFIGMAP:-false}"
+KSERVE_INSTALLED="${KSERVE_INSTALLED:-0}"
+LLMISVC_INSTALLED="${LLMISVC_INSTALLED:-0}"
+INSTALL_RUNTIMES="${INSTALL_RUNTIMES:-${ENABLE_KSERVE:-false}}"
+INSTALL_LLMISVC_CONFIGS="${INSTALL_LLMISVC_CONFIGS:-${ENABLE_LLMISVC:-false}}"
+FORCE_UPGRADE="${FORCE_UPGRADE:-false}"
+TARGET_CRD_DIRS=()
+TARGET_DEPLOYMENT_NAMES=()
+TARGET_OVERLAY_DIRS=()
+TARGET_CRDS_TO_VERIFY=()
 
 #================================================
 # Template Functions (EMBED_TEMPLATES MODE)
@@ -805,7 +926,7 @@ uninstall_kserve_kustomize() {
     log_info "Uninstalling KServe..."
 
     # EMBED_MANIFESTS: use embedded manifests
-    if [ $(is_positive ${EMBED_MANIFESTS}) = "0" ]; then
+    if is_positive "$EMBED_MANIFESTS"; then
         if type uninstall_kserve_manifest &>/dev/null; then
             uninstall_kserve_manifest
         else
@@ -814,13 +935,26 @@ uninstall_kserve_kustomize() {
             exit 1
         fi
     else
-        # Development mode: use kustomize
-        # Uninstall resources first
-        kubectl kustomize "${KSERVE_CONFIG_DIR}" | kubectl delete -f - --force --grace-period=0 2>/dev/null || true
+        # Uninstall Runtimes and LLMISVC configs first
+        if is_positive "${INSTALL_RUNTIMES}"; then
+            log_info "Uninstalling ClusterServingRuntimes..."
+            kubectl delete -k config/runtimes --force --grace-period=0 2>/dev/null || true
+        fi
+        if is_positive "${INSTALL_LLMISVC_CONFIGS}"; then
+            log_info "Uninstalling LLMISVC configs..."
+            kubectl delete -k config/llmisvcconfig --force --grace-period=0 2>/dev/null || true
+        fi
 
-        # Then uninstall CRDs
-        for crd_dir in "${KSERVE_CRD_DIRS[@]}"; do
-            kubectl kustomize "${crd_dir}" | kubectl delete -f - --force --grace-period=0 2>/dev/null || true
+        # Uninstall overlay resources in reverse order
+        for ((i=${#TARGET_OVERLAY_DIRS[@]}-1; i>=0; i--)); do
+            log_info "Uninstalling resources from ${TARGET_OVERLAY_DIRS[$i]}..."
+            kubectl kustomize "${TARGET_OVERLAY_DIRS[$i]}" | kubectl delete -f - --force --grace-period=0 2>/dev/null || true
+        done
+
+        # Uninstall CRDs in reverse order
+        for ((i=${#TARGET_CRD_DIRS[@]}-1; i>=0; i--)); do
+            log_info "Uninstalling CRDs from ${TARGET_CRD_DIRS[$i]}..."
+            kubectl kustomize "${TARGET_CRD_DIRS[$i]}" | kubectl delete -f - --force --grace-period=0 2>/dev/null || true
         done
     fi
 
@@ -830,10 +964,23 @@ uninstall_kserve_kustomize() {
 }
 
 install_kserve_kustomize() {
-    if kubectl get deployment kserve-controller-manager -n "${KSERVE_NAMESPACE}" &>/dev/null; then
-        if [ "$REINSTALL" = false ]; then
-            log_info "KServe is already installed. Use --reinstall to reinstall."
-            return 0
+    # Determine installation status
+    determine_shared_resources_config "${INSTALL_MODE}" "${ENABLE_KSERVE}" "${ENABLE_LLMISVC}"
+
+    # Check if already installed
+    local already_installed=false
+    if [ "${KSERVE_INSTALLED}" = "1" ] || [ "${LLMISVC_INSTALLED}" = "1" ]; then
+        already_installed=true
+    fi
+
+    if [ "${already_installed}" = "true" ]; then
+        if ! is_positive "$REINSTALL"; then
+            if is_positive "$FORCE_UPGRADE"; then
+                log_info "Force upgrading KServe..."
+            else
+                log_info "KServe is already installed. Use --reinstall to reinstall or --force-upgrade to upgrade."
+                return 0
+            fi
         else
             log_info "Reinstalling KServe..."
             uninstall_kserve_kustomize
@@ -841,7 +988,7 @@ install_kserve_kustomize() {
     fi
 
     # EMBED_MANIFESTS: use embedded manifests from generated script
-    if [ $(is_positive ${EMBED_MANIFESTS}) = "0" ]; then
+    if is_positive "$EMBED_MANIFESTS"; then
         log_info "Installing KServe using embedded manifests..."
 
         # Call manifest functions (these should be available in generated script)
@@ -852,61 +999,69 @@ install_kserve_kustomize() {
             log_error "This script should be called from a generated installation script"
             exit 1
         fi
-
-        log_success "Successfully installed KServe"
-
-        # Wait for all controller managers to be ready
-        log_info "Waiting for KServe controllers to be ready..."
-        for deploy in "${TARGET_DEPLOYMENT_NAMES[@]}"; do
-            wait_for_deployment "${KSERVE_NAMESPACE}" "${deploy}" "300s"
-        done
-
-        log_success "KServe is ready!"
     else
-        # Development mode: use local kustomize build
         log_info "Installing KServe via Kustomize..."
-        log_info "📍 Using local config from ${KSERVE_CRD_DIRS[*]} and ${KSERVE_CONFIG_DIR}"
 
-        # Install CRDs first
+        # Install CRDs and wait for them
         log_info "Installing KServe CRDs..."
-        for crd_dir in "${KSERVE_CRD_DIRS[@]}"; do
+        for i in "${!TARGET_CRD_DIRS[@]}"; do
+            crd_dir="${TARGET_CRD_DIRS[$i]}"
             log_info "  - Installing CRDs from ${crd_dir}..."
             kustomize build "${crd_dir}" | kubectl apply --server-side --force-conflicts -f -
+
+            # Collect CRDs to verify
+            crds="${TARGET_CRDS_TO_VERIFY[$i]}"
+            if [ -n "${crds}" ]; then
+                log_info "Waiting for required CRDs..."
+                wait_for_crds "60s" ${crds}
+            fi
         done
 
-        # Wait for CRDs to be established
-        if [ $(is_positive ${LLMISVC}) = "0" ]; then
-            wait_for_crds "60s" \
-                "llminferenceservices.serving.kserve.io" \
-                "llminferenceserviceconfigs.serving.kserve.io"
-        else
-            wait_for_crds "60s" \
-                "inferenceservices.serving.kserve.io" \
-                "servingruntimes.serving.kserve.io" \
-                "clusterservingruntimes.serving.kserve.io" \
-                "llminferenceservices.serving.kserve.io" \
-                "llminferenceserviceconfigs.serving.kserve.io"
-        fi
-        # Install resources
+        # Install resources from overlays
         log_info "Installing KServe resources..."
-        kustomize build "${KSERVE_CONFIG_DIR}" | kubectl apply --server-side -f -
+        for i in "${!TARGET_OVERLAY_DIRS[@]}"; do
+            overlay_dir="${TARGET_OVERLAY_DIRS[$i]}"
 
+            # Install overlay
+            log_info "  - Installing resources from ${overlay_dir}..."
+            kustomize build "${overlay_dir}" | kubectl apply --server-side -f -
+
+            # Wait for corresponding deployment
+            if [ ${#TARGET_DEPLOYMENT_NAMES[@]} -gt $i ] && [ -n "${TARGET_DEPLOYMENT_NAMES[$i]}" ]; then
+                for d in ${TARGET_DEPLOYMENT_NAMES[$i]}; do
+                    wait_for_deployment "${KSERVE_NAMESPACE}" "${d}" "300s"
+                done
+            fi
+        done
+
+        # Cleanup temporary overlay
+        if [ "${KSERVE_OVERLAY_DIR}" = "temp" ]; then
+            rm -rf "${REPO_ROOT}/config/overlays/temp"
+            log_info "Temporary overlay directory cleaned up"
+        fi
+    fi
+
+    if ! is_positive "${USE_LOCAL_CONFIGMAP}"; then
         # Build list of config updates
         local config_updates=()
 
         # Update deployment mode if needed
         if [ "${DEPLOYMENT_MODE}" = "Standard" ] || [ "${DEPLOYMENT_MODE}" = "RawDeployment" ]; then
             log_info "Adding deployment mode update: ${DEPLOYMENT_MODE}"
-            config_updates+=("deploy.defaultDeploymentMode=\"${DEPLOYMENT_MODE}\"")
+            config_updates+=("deploy.defaultDeploymentMode=${DEPLOYMENT_MODE}")
         fi
 
         # Enable Gateway API for KServe(ISVC) if needed
-        if [ "${GATEWAY_NETWORK_LAYER}" != "false" ] && [ "${LLMISVC}" != "true" ]; then
+        if [ "${GATEWAY_NETWORK_LAYER}" != "false" ] && ! is_positive "${ENABLE_LLMISVC}"; then
             log_info "Adding Gateway API updates: enableGatewayApi=true, ingressClassName=${GATEWAY_NETWORK_LAYER}"
             config_updates+=("ingress.enableGatewayApi=true")
-            config_updates+=("ingress.ingressClassName=\"${GATEWAY_NETWORK_LAYER}\"")
+            config_updates+=("ingress.ingressClassName=${GATEWAY_NETWORK_LAYER}")
         fi
-
+        if is_positive "${ENABLE_LOCALMODEL}"; then
+            log_info "Adding LocalModel updates: enabled=true, defaultJobImage=kserve/storage-initializer:${KSERVE_VERSION}"
+            config_updates+=("localModel.enabled=true")
+            config_updates+=("localModel.defaultJobImage=kserve/storage-initializer:${KSERVE_VERSION}")
+        fi
         # Add custom configurations if provided
         if [ -n "${KSERVE_CUSTOM_ISVC_CONFIGS}" ]; then
             log_info "Adding custom configurations: ${KSERVE_CUSTOM_ISVC_CONFIGS}"
@@ -921,49 +1076,45 @@ install_kserve_kustomize() {
                 log_info "  - ${update}"
             done
             update_isvc_config "${config_updates[@]}"
-            if [ "${LLMISVC}" != "true" ]; then
-                kubectl rollout restart deployment kserve-controller-manager -n ${KSERVE_NAMESPACE}
-            fi
+            for i in "${!TARGET_OVERLAY_DIRS[@]}"; do
+                if [ ${#TARGET_DEPLOYMENT_NAMES[@]} -gt $i ] && [ -n "${TARGET_DEPLOYMENT_NAMES[$i]}" ]; then
+                    for d in ${TARGET_DEPLOYMENT_NAMES[$i]}; do
+                        wait_for_deployment "${KSERVE_NAMESPACE}" "${d}" "300s"
+                    done
+                fi
+            done
+            log_success "KServe configuration updated"
         else
-            if [ "${LLMISVC}" = "true" ]; then
+            if is_positive "${ENABLE_LLMISVC}" && ! is_positive "${ENABLE_KSERVE}"; then
                 log_info "No configuration updates needed for LLMISVC (GATEWAY_NETWORK_LAYER=${GATEWAY_NETWORK_LAYER})"
             else
                 log_info "No configuration updates needed (DEPLOYMENT_MODE=${DEPLOYMENT_MODE}, GATEWAY_NETWORK_LAYER=${GATEWAY_NETWORK_LAYER})"
             fi
         fi
-
-        log_success "Successfully installed KServe"
-
-        # Wait for all controller managers to be ready
-        log_info "Waiting for KServe controllers to be ready..."
-        for deploy in "${TARGET_DEPLOYMENT_NAMES[@]}"; do
-            wait_for_deployment "${KSERVE_NAMESPACE}" "${deploy}" "300s"
-        done
-
-        log_success "KServe is ready!"
-
     fi
+    log_success "KServe is ready!"
 
     # Wait for kserve webhook endpoint to be ready
     sleep 2
 
-    # Install runtime and llmisvcconfig using kustomize
-    if [ $(is_positive ${INSTALL_RUNTIMES}) = "0" ]; then
-        log_info "Installing KServe runtime manifests using kustomize..."
+    if is_positive "${INSTALL_RUNTIMES}"; then
+        log_info "Installing ClusterServingRuntimes..."
         if [ $EMBED_MANIFESTS = "true" ]; then
             create_kserve_runtime_manifests
         else
-            kubectl apply --server-side=true -k config/runtimes
+            retry_command 3 5 kubectl apply --server-side=true -k "${RUNTIMES_DIR}"
         fi
     fi
-    if [ $(is_positive ${LLMISVC}) = "0" ]; then
-        log_info "Installing LLMISVC configs using kustomize..."
-        if [ $EMBED_MANIFESTS = "true" ]; then
+
+    if is_positive "${INSTALL_LLMISVC_CONFIGS}"; then
+        log_info "Installing LLMISVC configs..."
+         if [ $EMBED_MANIFESTS = "true" ]; then
             create_kserve_llmisvcconfig_manifests
         else
-            kubectl apply --server-side=true -k config/llmisvcconfig
+            retry_command 3 5 kubectl apply --server-side=true -k "${REPO_ROOT}/config/llmisvcconfig"
         fi
     fi
+
 }
 
 
@@ -994,6 +1145,7 @@ main() {
 
     export EMBED_TEMPLATES="true"
     export EMBED_MANIFESTS="true"
+    export INSTALL_MODE="kustomize"
 
     install_helm
     install_kustomize
@@ -1001,17 +1153,129 @@ main() {
     install_cert_manager
     (
         set_env_with_priority "DEPLOYMENT_MODE" "Standard" "" ""
-        set_env_with_priority "INSTALL_RUNTIMES" "True" "" "false"
-        # Set CRD/Config directories and target pod labels based on LLMISVC
-        if [ $(is_positive ${LLMISVC}) = "0" ]; then
-            KSERVE_CRD_DIRS=(
-                "${REPO_ROOT}/config/crd/full/llmisvc"
-            )
-            KSERVE_CONFIG_DIR="${REPO_ROOT}/config/overlays/standalone/llmisvc"
-            TARGET_DEPLOYMENT_NAMES=("llmisvc-controller-manager")
+        set_env_with_priority "ENABLE_LLMISVC" "False" "" ""
+        set_env_with_priority "ENABLE_KSERVE" "True" "" ""
+        set_env_with_priority "INSTALL_RUNTIMES" "True" "" ""
+        set_env_with_priority "INSTALL_LLMISVC_CONFIGS" "False" "" ""
+        KSERVE_CRDS="inferenceservices.serving.kserve.io servingruntimes.serving.kserve.io clusterservingruntimes.serving.kserve.io inferencegraphs.serving.kserve.io trainedmodels.serving.kserve.io"
+        LLMISVC_CRDS="llminferenceservices.serving.kserve.io llminferenceserviceconfigs.serving.kserve.io"
+        LOCALMODEL_CRDS="localmodelcaches.serving.kserve.io localmodelnodegroups.serving.kserve.io localmodelnodes.serving.kserve.io"
+        KSERVE_CONFIG_DIR="${REPO_ROOT}/config/overlays/standalone/kserve"
+        LLMISVC_CONFIG_DIR="${REPO_ROOT}/config/overlays/standalone/llmisvc"
+        LOCALMODEL_CONFIG_DIR="${REPO_ROOT}/config/overlays/addons/localmodel"
+        RUNTIMES_DIR="${REPO_ROOT}/config/runtimes"
+        
+        # Create temporary overlay if version/registry override is needed
+        if ! is_positive "$EMBED_MANIFESTS" && [ -z "${KSERVE_OVERLAY_DIR}" ] && ([ -n "${SET_KSERVE_VERSION}" ] || [ -n "${SET_KSERVE_REGISTRY}" ]); then
+            TEMP_OVERLAY_DIR="${REPO_ROOT}/config/overlays/temp"
+            TEMPLATE_DIR="${REPO_ROOT}/config/overlays/version-template"
+        
+            log_info "Creating temporary overlay from template: ${TEMP_OVERLAY_DIR}"
+        
+            # Copy template
+            rm -rf "${TEMP_OVERLAY_DIR}"
+            cp -r "${TEMPLATE_DIR}" "${TEMP_OVERLAY_DIR}"
+        
+            # Replace version/registry placeholders
+            VERSION="${SET_KSERVE_VERSION:-latest}"
+            REGISTRY="${SET_KSERVE_REGISTRY:-kserve}"
+        
+            find "${TEMP_OVERLAY_DIR}" -type f -name "*.yaml" -exec sed -i \
+                -e "s/latest/${VERSION}/g" \
+                -e "s|kserve/|${REGISTRY}/|g" {} \;
+        
+            # Uncomment components/patches based on ENABLE_* flags
+            if is_positive "${ENABLE_KSERVE}"; then
+                sed -i 's/#ENABLE_KSERVE //' "${TEMP_OVERLAY_DIR}/kustomization.yaml"
+            fi
+        
+            if is_positive "${ENABLE_LLMISVC}"; then
+                sed -i 's/#ENABLE_LLMISVC //' "${TEMP_OVERLAY_DIR}/kustomization.yaml"
+            fi
+        
+            if is_positive "${ENABLE_LOCALMODEL}"; then
+                sed -i 's/#ENABLE_LOCALMODEL //' "${TEMP_OVERLAY_DIR}/kustomization.yaml"
+            fi
+        
+            # Use temporary overlay
+            KSERVE_OVERLAY_DIR="temp"
+            log_success "Temporary overlay created successfully"
         fi
-        if [ "${KSERVE_OVERLAY_DIR}" != "" ]; then
-            KSERVE_CONFIG_DIR="${REPO_ROOT}/config/overlays/${KSERVE_OVERLAY_DIR}"
+        
+        if [ -n "${KSERVE_OVERLAY_DIR}" ]; then
+            TARGET_OVERLAY_DIRS+=("${REPO_ROOT}/config/overlays/${KSERVE_OVERLAY_DIR}")
+            if [ "${KSERVE_OVERLAY_DIR}" == "test" ]; then
+                # Auto-enable localmodel for test overlay
+                ENABLE_LOCALMODEL="true"
+        
+                # Update test overlay image tags if version is set
+                if [ -n "${SET_KSERVE_VERSION}" ]; then
+                    log_info "Updating test overlay image tags to ${SET_KSERVE_VERSION}..."
+                    sed -i -e "s/latest/${SET_KSERVE_VERSION}/g" config/overlays/test/configmap/inferenceservice.yaml
+                    sed -i -e "s/latest/${SET_KSERVE_VERSION}/g" config/overlays/test/clusterresources/kustomization.yaml
+                fi
+        
+                TARGET_CRD_DIRS+=("${REPO_ROOT}/config/crd/full")
+                TARGET_CRD_DIRS+=("${REPO_ROOT}/config/crd/full/localmodel")
+                TARGET_CRDS_TO_VERIFY+=("${KSERVE_CRDS}")
+                TARGET_CRDS_TO_VERIFY+=("${LOCALMODEL_CRDS}")
+                TARGET_DEPLOYMENT_NAMES+=("kserve-controller-manager")
+                TARGET_DEPLOYMENT_NAMES+=("kserve-localmodel-controller-manager")
+            elif [ "${KSERVE_OVERLAY_DIR}" == "test-llmisvc" ]; then
+                TARGET_CRD_DIRS+=("${REPO_ROOT}/config/crd/full/llmisvc")
+                TARGET_CRDS_TO_VERIFY+=("${LLMISVC_CRDS}")
+                TARGET_DEPLOYMENT_NAMES+=("llmisvc-controller-manager")
+            elif [ "${KSERVE_OVERLAY_DIR}" == "temp" ]; then
+                RUNTIMES_DIR="${REPO_ROOT}/config/overlays/temp/cluster-resources"
+                if is_positive "${ENABLE_KSERVE}"; then
+                    TARGET_CRD_DIRS+=("${REPO_ROOT}/config/crd/full")
+                    TARGET_CRDS_TO_VERIFY+=("${KSERVE_CRDS}")
+                    TARGET_DEPLOYMENT_NAMES+=("kserve-controller-manager")
+                fi
+                if is_positive "${ENABLE_LLMISVC}"; then
+                    TARGET_CRD_DIRS+=("${REPO_ROOT}/config/crd/full/llmisvc")
+                    TARGET_CRDS_TO_VERIFY+=("${LLMISVC_CRDS}")
+                    TARGET_DEPLOYMENT_NAMES+=("llmisvc-controller-manager")
+                fi
+                if is_positive "${ENABLE_LOCALMODEL}"; then
+                    TARGET_CRD_DIRS+=("${REPO_ROOT}/config/crd/full/localmodel")
+                    TARGET_CRDS_TO_VERIFY+=("${LOCALMODEL_CRDS}")
+                    TARGET_DEPLOYMENT_NAMES+=("kserve-localmodel-controller-manager")
+                fi
+            fi
+        else
+            if is_positive "${ENABLE_KSERVE}"; then
+                TARGET_CRD_DIRS+=("${REPO_ROOT}/config/crd/full")
+                TARGET_CRDS_TO_VERIFY+=("${KSERVE_CRDS}")
+                TARGET_DEPLOYMENT_NAMES+=("kserve-controller-manager")
+                if [ "${LLMISVC_INSTALLED}" = "1" ]; then
+                    KSERVE_CONFIG_DIR="${REPO_ROOT}/config/overlays/addons/kserve"
+                fi
+                TARGET_OVERLAY_DIRS+=("${KSERVE_CONFIG_DIR}")
+            fi
+        
+            if is_positive "${ENABLE_LLMISVC}"; then
+                TARGET_CRD_DIRS+=("${REPO_ROOT}/config/crd/full/llmisvc")
+                TARGET_CRDS_TO_VERIFY+=("${LLMISVC_CRDS}")
+                TARGET_DEPLOYMENT_NAMES+=("llmisvc-controller-manager")
+                if [ "${KSERVE_INSTALLED}" = "1" ]; then
+                    LLMISVC_CONFIG_DIR="${REPO_ROOT}/config/overlays/addons/llmisvc"
+                fi
+                TARGET_OVERLAY_DIRS+=("${LLMISVC_CONFIG_DIR}")
+            fi
+        
+            if is_positive "${ENABLE_LOCALMODEL}"; then
+                TARGET_CRD_DIRS+=("${REPO_ROOT}/config/crd/full/localmodel")
+                TARGET_CRDS_TO_VERIFY+=("${LOCALMODEL_CRDS}")
+                TARGET_OVERLAY_DIRS+=("${LOCALMODEL_CONFIG_DIR}")
+                TARGET_DEPLOYMENT_NAMES+=("kserve-localmodel-controller-manager")
+            fi
+        fi
+        
+        # Add ClusterStorageContainer CRD if either KServe or LLMISVC is enabled
+        if is_positive "${ENABLE_KSERVE}" || is_positive "${ENABLE_LLMISVC}"; then
+            TARGET_CRD_DIRS+=("${REPO_ROOT}/config/crd/full/clusterstoragecontainer")
+            TARGET_CRDS_TO_VERIFY+=("clusterstoragecontainers.serving.kserve.io")
         fi
 
         install_kserve_kustomize
@@ -1075,7 +1339,7 @@ spec:
     env:
     - name: LMCACHE_USE_EXPERIMENTAL
       value: "True"
-    image: kserve/huggingfaceserver:latest
+    image: kserve/huggingfaceserver:v0.16.0
     name: kserve-container
     resources:
       limits:
@@ -1146,7 +1410,7 @@ spec:
       value: /tmp
     - name: HF_HUB_CACHE
       value: /tmp
-    image: kserve/huggingfaceserver:latest-gpu
+    image: kserve/huggingfaceserver:v0.16.0-gpu
     livenessProbe:
       exec:
         command:
@@ -1230,7 +1494,7 @@ spec:
         valueFrom:
           fieldRef:
             fieldPath: metadata.namespace
-      image: kserve/huggingfaceserver:latest-gpu
+      image: kserve/huggingfaceserver:v0.16.0-gpu
       livenessProbe:
         exec:
           command:
@@ -1292,7 +1556,7 @@ spec:
     - --model_dir=/mnt/models
     - --http_port=8080
     - --nthread=1
-    image: kserve/lgbserver:latest
+    image: kserve/lgbserver:v0.16.0
     name: kserve-container
     resources:
       limits:
@@ -1402,7 +1666,7 @@ spec:
     - --model_name={{.Name}}
     - --model_dir=/mnt/models
     - --http_port=8080
-    image: kserve/paddleserver:latest
+    image: kserve/paddleserver:v0.16.0
     name: kserve-container
     resources:
       limits:
@@ -1442,7 +1706,7 @@ spec:
     - --model_name={{.Name}}
     - --model_dir=/mnt/models
     - --http_port=8080
-    image: kserve/pmmlserver:latest
+    image: kserve/pmmlserver:v0.16.0
     name: kserve-container
     resources:
       limits:
@@ -1488,7 +1752,7 @@ spec:
     - --http_port=8080
     - --framework={{.Annotations.modelFormat}}
     - --nthread=1
-    image: kserve/predictiveserver:latest
+    image: kserve/predictiveserver:v0.16.0
     name: kserve-container
     resources:
       limits:
@@ -1536,7 +1800,7 @@ spec:
     - --model_name={{.Name}}
     - --model_dir=/mnt/models
     - --http_port=8080
-    image: kserve/sklearnserver:latest
+    image: kserve/sklearnserver:v0.16.0
     name: kserve-container
     resources:
       limits:
@@ -1734,7 +1998,7 @@ spec:
     - --model_dir=/mnt/models
     - --http_port=8080
     - --nthread=1
-    image: kserve/xgbserver:latest
+    image: kserve/xgbserver:v0.16.0
     name: kserve-container
     resources:
       limits:
@@ -120995,7 +121259,10 @@ data:
       "enabled": false,
       "jobNamespace": "kserve-localmodel-jobs",
       "defaultJobImage" : "kserve/storage-initializer:latest",
-      "fsGroup": 1000
+      "fsGroup": 1000,
+      "jobTTLSecondsAfterFinished": 3600,
+      "reconcilationFrequencyInSecs": 60,
+      "disableVolumeManagement": false
     }
   logger: |-
     {
@@ -121147,7 +121414,8 @@ metadata:
   namespace: kserve
 spec:
   ports:
-  - port: 443
+  - name: https
+    port: 443
     targetPort: webhook-server
   selector:
     control-plane: llmisvc-controller-manager
@@ -121584,6 +121852,34 @@ metadata:
   namespace: kserve
 spec:
   selfSigned: {}
+---
+apiVersion: serving.kserve.io/v1alpha1
+kind: ClusterStorageContainer
+metadata:
+  name: default
+  namespace: kserve
+spec:
+  container:
+    image: kserve/storage-initializer:v0.16.0
+    imagePullPolicy: IfNotPresent
+    name: storage-initializer
+    resources:
+      limits:
+        cpu: "1"
+        memory: 1Gi
+      requests:
+        cpu: 100m
+        memory: 100Mi
+  supportedUriFormats:
+  - prefix: gs://
+  - prefix: s3://
+  - prefix: hdfs://
+  - prefix: hf://
+  - prefix: webhdfs://
+  - regex: https://(.+?).blob.core.windows.net/(.+)
+  - regex: https://(.+?).file.core.windows.net/(.+)
+  - regex: https?://(.+)/(.+)
+  workloadType: initContainer
 ---
 apiVersion: admissionregistration.k8s.io/v1
 kind: MutatingWebhookConfiguration
