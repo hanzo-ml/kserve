@@ -37176,6 +37176,262 @@ spec:
                     format: int32
                     minimum: 0
                     type: integer
+                  scaling:
+                    properties:
+                      maxReplicas:
+                        format: int32
+                        minimum: 1
+                        type: integer
+                      minReplicas:
+                        format: int32
+                        minimum: 1
+                        type: integer
+                      wva:
+                        properties:
+                          hpa:
+                            properties:
+                              behavior:
+                                properties:
+                                  scaleDown:
+                                    properties:
+                                      policies:
+                                        items:
+                                          properties:
+                                            periodSeconds:
+                                              format: int32
+                                              type: integer
+                                            type:
+                                              type: string
+                                            value:
+                                              format: int32
+                                              type: integer
+                                          required:
+                                          - periodSeconds
+                                          - type
+                                          - value
+                                          type: object
+                                        type: array
+                                        x-kubernetes-list-type: atomic
+                                      selectPolicy:
+                                        type: string
+                                      stabilizationWindowSeconds:
+                                        format: int32
+                                        type: integer
+                                      tolerance:
+                                        anyOf:
+                                        - type: integer
+                                        - type: string
+                                        pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                                        x-kubernetes-int-or-string: true
+                                    type: object
+                                  scaleUp:
+                                    properties:
+                                      policies:
+                                        items:
+                                          properties:
+                                            periodSeconds:
+                                              format: int32
+                                              type: integer
+                                            type:
+                                              type: string
+                                            value:
+                                              format: int32
+                                              type: integer
+                                          required:
+                                          - periodSeconds
+                                          - type
+                                          - value
+                                          type: object
+                                        type: array
+                                        x-kubernetes-list-type: atomic
+                                      selectPolicy:
+                                        type: string
+                                      stabilizationWindowSeconds:
+                                        format: int32
+                                        type: integer
+                                      tolerance:
+                                        anyOf:
+                                        - type: integer
+                                        - type: string
+                                        pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                                        x-kubernetes-int-or-string: true
+                                    type: object
+                                type: object
+                            type: object
+                          keda:
+                            properties:
+                              advanced:
+                                properties:
+                                  horizontalPodAutoscalerConfig:
+                                    properties:
+                                      behavior:
+                                        properties:
+                                          scaleDown:
+                                            properties:
+                                              policies:
+                                                items:
+                                                  properties:
+                                                    periodSeconds:
+                                                      format: int32
+                                                      type: integer
+                                                    type:
+                                                      type: string
+                                                    value:
+                                                      format: int32
+                                                      type: integer
+                                                  required:
+                                                  - periodSeconds
+                                                  - type
+                                                  - value
+                                                  type: object
+                                                type: array
+                                                x-kubernetes-list-type: atomic
+                                              selectPolicy:
+                                                type: string
+                                              stabilizationWindowSeconds:
+                                                format: int32
+                                                type: integer
+                                              tolerance:
+                                                anyOf:
+                                                - type: integer
+                                                - type: string
+                                                pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                                                x-kubernetes-int-or-string: true
+                                            type: object
+                                          scaleUp:
+                                            properties:
+                                              policies:
+                                                items:
+                                                  properties:
+                                                    periodSeconds:
+                                                      format: int32
+                                                      type: integer
+                                                    type:
+                                                      type: string
+                                                    value:
+                                                      format: int32
+                                                      type: integer
+                                                  required:
+                                                  - periodSeconds
+                                                  - type
+                                                  - value
+                                                  type: object
+                                                type: array
+                                                x-kubernetes-list-type: atomic
+                                              selectPolicy:
+                                                type: string
+                                              stabilizationWindowSeconds:
+                                                format: int32
+                                                type: integer
+                                              tolerance:
+                                                anyOf:
+                                                - type: integer
+                                                - type: string
+                                                pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                                                x-kubernetes-int-or-string: true
+                                            type: object
+                                        type: object
+                                      name:
+                                        type: string
+                                    type: object
+                                  restoreToOriginalReplicaCount:
+                                    type: boolean
+                                  scalingModifiers:
+                                    properties:
+                                      activationTarget:
+                                        type: string
+                                      formula:
+                                        type: string
+                                      metricType:
+                                        enum:
+                                        - AverageValue
+                                        - Value
+                                        type: string
+                                      target:
+                                        type: string
+                                    type: object
+                                type: object
+                              cooldownPeriod:
+                                format: int32
+                                minimum: 0
+                                type: integer
+                              fallback:
+                                properties:
+                                  behavior:
+                                    default: static
+                                    enum:
+                                    - static
+                                    - currentReplicas
+                                    - currentReplicasIfHigher
+                                    - currentReplicasIfLower
+                                    type: string
+                                  failureThreshold:
+                                    format: int32
+                                    type: integer
+                                  replicas:
+                                    format: int32
+                                    type: integer
+                                required:
+                                - failureThreshold
+                                - replicas
+                                type: object
+                              idleReplicaCount:
+                                format: int32
+                                minimum: 1
+                                type: integer
+                              initialCooldownPeriod:
+                                format: int32
+                                minimum: 0
+                                type: integer
+                              pollingInterval:
+                                format: int32
+                                minimum: 1
+                                type: integer
+                            type: object
+                            x-kubernetes-validations:
+                            - message: scalingModifiers must not be set; WVA controls
+                                the scaling metric formula and logic
+                              rule: '!has(self.advanced) || (size(self.advanced.scalingModifiers.formula)
+                                == 0 && size(self.advanced.scalingModifiers.target)
+                                == 0 && size(self.advanced.scalingModifiers.activationTarget)
+                                == 0 && size(self.advanced.scalingModifiers.metricType)
+                                == 0)'
+                            - message: horizontalPodAutoscalerConfig.name must not
+                                be set; the controller manages the HPA name
+                              rule: '!has(self.advanced) || !has(self.advanced.horizontalPodAutoscalerConfig)
+                                || size(self.advanced.horizontalPodAutoscalerConfig.name)
+                                == 0'
+                          variantCost:
+                            default: "10.0"
+                            pattern: ^\d+(\.\d+)?$
+                            type: string
+                        type: object
+                        x-kubernetes-validations:
+                        - message: hpa and keda are mutually exclusive; choose one
+                            actuator backend
+                          rule: '!(has(self.hpa) && has(self.keda))'
+                        - message: either hpa or keda must be specified as the actuator
+                            backend
+                          rule: has(self.hpa) || has(self.keda)
+                    type: object
+                    x-kubernetes-validations:
+                    - message: maxReplicas is required when scaling is configured
+                      rule: has(self.maxReplicas)
+                    - message: wva is required when scaling is configured; it provides
+                        the autoscaling mechanism
+                      rule: has(self.wva)
+                    - message: minReplicas cannot exceed maxReplicas
+                      rule: '!has(self.minReplicas) || !has(self.maxReplicas) || self.minReplicas
+                        <= self.maxReplicas'
+                    - message: minReplicas is required when idleReplicaCount is set;
+                        idleReplicaCount must be less than minReplicas
+                      rule: '!has(self.wva) || !has(self.wva.keda) || !has(self.wva.keda.idleReplicaCount)
+                        || has(self.minReplicas)'
+                    - message: idleReplicaCount must be less than minReplicas; idleReplicaCount
+                        defines the replica floor when no triggers are active
+                      rule: '!has(self.wva) || !has(self.wva.keda) || !has(self.wva.keda.idleReplicaCount)
+                        || !has(self.minReplicas) || self.wva.keda.idleReplicaCount
+                        < self.minReplicas'
                   template:
                     properties:
                       activeDeadlineSeconds:
@@ -44713,6 +44969,10 @@ spec:
                         x-kubernetes-list-type: map
                     type: object
                 type: object
+                x-kubernetes-validations:
+                - message: replicas and scaling are mutually exclusive; use scaling
+                    for autoscaled deployments or replicas for static deployments
+                  rule: '!(has(self.replicas) && has(self.scaling))'
               replicas:
                 format: int32
                 minimum: 0
@@ -50140,6 +50400,262 @@ spec:
                         type: object
                     type: object
                 type: object
+              scaling:
+                properties:
+                  maxReplicas:
+                    format: int32
+                    minimum: 1
+                    type: integer
+                  minReplicas:
+                    format: int32
+                    minimum: 1
+                    type: integer
+                  wva:
+                    properties:
+                      hpa:
+                        properties:
+                          behavior:
+                            properties:
+                              scaleDown:
+                                properties:
+                                  policies:
+                                    items:
+                                      properties:
+                                        periodSeconds:
+                                          format: int32
+                                          type: integer
+                                        type:
+                                          type: string
+                                        value:
+                                          format: int32
+                                          type: integer
+                                      required:
+                                      - periodSeconds
+                                      - type
+                                      - value
+                                      type: object
+                                    type: array
+                                    x-kubernetes-list-type: atomic
+                                  selectPolicy:
+                                    type: string
+                                  stabilizationWindowSeconds:
+                                    format: int32
+                                    type: integer
+                                  tolerance:
+                                    anyOf:
+                                    - type: integer
+                                    - type: string
+                                    pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                                    x-kubernetes-int-or-string: true
+                                type: object
+                              scaleUp:
+                                properties:
+                                  policies:
+                                    items:
+                                      properties:
+                                        periodSeconds:
+                                          format: int32
+                                          type: integer
+                                        type:
+                                          type: string
+                                        value:
+                                          format: int32
+                                          type: integer
+                                      required:
+                                      - periodSeconds
+                                      - type
+                                      - value
+                                      type: object
+                                    type: array
+                                    x-kubernetes-list-type: atomic
+                                  selectPolicy:
+                                    type: string
+                                  stabilizationWindowSeconds:
+                                    format: int32
+                                    type: integer
+                                  tolerance:
+                                    anyOf:
+                                    - type: integer
+                                    - type: string
+                                    pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                                    x-kubernetes-int-or-string: true
+                                type: object
+                            type: object
+                        type: object
+                      keda:
+                        properties:
+                          advanced:
+                            properties:
+                              horizontalPodAutoscalerConfig:
+                                properties:
+                                  behavior:
+                                    properties:
+                                      scaleDown:
+                                        properties:
+                                          policies:
+                                            items:
+                                              properties:
+                                                periodSeconds:
+                                                  format: int32
+                                                  type: integer
+                                                type:
+                                                  type: string
+                                                value:
+                                                  format: int32
+                                                  type: integer
+                                              required:
+                                              - periodSeconds
+                                              - type
+                                              - value
+                                              type: object
+                                            type: array
+                                            x-kubernetes-list-type: atomic
+                                          selectPolicy:
+                                            type: string
+                                          stabilizationWindowSeconds:
+                                            format: int32
+                                            type: integer
+                                          tolerance:
+                                            anyOf:
+                                            - type: integer
+                                            - type: string
+                                            pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                                            x-kubernetes-int-or-string: true
+                                        type: object
+                                      scaleUp:
+                                        properties:
+                                          policies:
+                                            items:
+                                              properties:
+                                                periodSeconds:
+                                                  format: int32
+                                                  type: integer
+                                                type:
+                                                  type: string
+                                                value:
+                                                  format: int32
+                                                  type: integer
+                                              required:
+                                              - periodSeconds
+                                              - type
+                                              - value
+                                              type: object
+                                            type: array
+                                            x-kubernetes-list-type: atomic
+                                          selectPolicy:
+                                            type: string
+                                          stabilizationWindowSeconds:
+                                            format: int32
+                                            type: integer
+                                          tolerance:
+                                            anyOf:
+                                            - type: integer
+                                            - type: string
+                                            pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                                            x-kubernetes-int-or-string: true
+                                        type: object
+                                    type: object
+                                  name:
+                                    type: string
+                                type: object
+                              restoreToOriginalReplicaCount:
+                                type: boolean
+                              scalingModifiers:
+                                properties:
+                                  activationTarget:
+                                    type: string
+                                  formula:
+                                    type: string
+                                  metricType:
+                                    enum:
+                                    - AverageValue
+                                    - Value
+                                    type: string
+                                  target:
+                                    type: string
+                                type: object
+                            type: object
+                          cooldownPeriod:
+                            format: int32
+                            minimum: 0
+                            type: integer
+                          fallback:
+                            properties:
+                              behavior:
+                                default: static
+                                enum:
+                                - static
+                                - currentReplicas
+                                - currentReplicasIfHigher
+                                - currentReplicasIfLower
+                                type: string
+                              failureThreshold:
+                                format: int32
+                                type: integer
+                              replicas:
+                                format: int32
+                                type: integer
+                            required:
+                            - failureThreshold
+                            - replicas
+                            type: object
+                          idleReplicaCount:
+                            format: int32
+                            minimum: 1
+                            type: integer
+                          initialCooldownPeriod:
+                            format: int32
+                            minimum: 0
+                            type: integer
+                          pollingInterval:
+                            format: int32
+                            minimum: 1
+                            type: integer
+                        type: object
+                        x-kubernetes-validations:
+                        - message: scalingModifiers must not be set; WVA controls
+                            the scaling metric formula and logic
+                          rule: '!has(self.advanced) || (size(self.advanced.scalingModifiers.formula)
+                            == 0 && size(self.advanced.scalingModifiers.target) ==
+                            0 && size(self.advanced.scalingModifiers.activationTarget)
+                            == 0 && size(self.advanced.scalingModifiers.metricType)
+                            == 0)'
+                        - message: horizontalPodAutoscalerConfig.name must not be
+                            set; the controller manages the HPA name
+                          rule: '!has(self.advanced) || !has(self.advanced.horizontalPodAutoscalerConfig)
+                            || size(self.advanced.horizontalPodAutoscalerConfig.name)
+                            == 0'
+                      variantCost:
+                        default: "10.0"
+                        pattern: ^\d+(\.\d+)?$
+                        type: string
+                    type: object
+                    x-kubernetes-validations:
+                    - message: hpa and keda are mutually exclusive; choose one actuator
+                        backend
+                      rule: '!(has(self.hpa) && has(self.keda))'
+                    - message: either hpa or keda must be specified as the actuator
+                        backend
+                      rule: has(self.hpa) || has(self.keda)
+                type: object
+                x-kubernetes-validations:
+                - message: maxReplicas is required when scaling is configured
+                  rule: has(self.maxReplicas)
+                - message: wva is required when scaling is configured; it provides
+                    the autoscaling mechanism
+                  rule: has(self.wva)
+                - message: minReplicas cannot exceed maxReplicas
+                  rule: '!has(self.minReplicas) || !has(self.maxReplicas) || self.minReplicas
+                    <= self.maxReplicas'
+                - message: minReplicas is required when idleReplicaCount is set; idleReplicaCount
+                    must be less than minReplicas
+                  rule: '!has(self.wva) || !has(self.wva.keda) || !has(self.wva.keda.idleReplicaCount)
+                    || has(self.minReplicas)'
+                - message: idleReplicaCount must be less than minReplicas; idleReplicaCount
+                    defines the replica floor when no triggers are active
+                  rule: '!has(self.wva) || !has(self.wva.keda) || !has(self.wva.keda.idleReplicaCount)
+                    || !has(self.minReplicas) || self.wva.keda.idleReplicaCount <
+                    self.minReplicas'
               storageInitializer:
                 properties:
                   enabled:
@@ -57682,6 +58198,10 @@ spec:
                     x-kubernetes-list-type: map
                 type: object
             type: object
+            x-kubernetes-validations:
+            - message: replicas and scaling are mutually exclusive; use scaling for
+                autoscaled deployments or replicas for static deployments
+              rule: '!(has(self.replicas) && has(self.scaling))'
         type: object
     served: true
     storage: false
@@ -57794,6 +58314,262 @@ spec:
                     format: int32
                     minimum: 0
                     type: integer
+                  scaling:
+                    properties:
+                      maxReplicas:
+                        format: int32
+                        minimum: 1
+                        type: integer
+                      minReplicas:
+                        format: int32
+                        minimum: 1
+                        type: integer
+                      wva:
+                        properties:
+                          hpa:
+                            properties:
+                              behavior:
+                                properties:
+                                  scaleDown:
+                                    properties:
+                                      policies:
+                                        items:
+                                          properties:
+                                            periodSeconds:
+                                              format: int32
+                                              type: integer
+                                            type:
+                                              type: string
+                                            value:
+                                              format: int32
+                                              type: integer
+                                          required:
+                                          - periodSeconds
+                                          - type
+                                          - value
+                                          type: object
+                                        type: array
+                                        x-kubernetes-list-type: atomic
+                                      selectPolicy:
+                                        type: string
+                                      stabilizationWindowSeconds:
+                                        format: int32
+                                        type: integer
+                                      tolerance:
+                                        anyOf:
+                                        - type: integer
+                                        - type: string
+                                        pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                                        x-kubernetes-int-or-string: true
+                                    type: object
+                                  scaleUp:
+                                    properties:
+                                      policies:
+                                        items:
+                                          properties:
+                                            periodSeconds:
+                                              format: int32
+                                              type: integer
+                                            type:
+                                              type: string
+                                            value:
+                                              format: int32
+                                              type: integer
+                                          required:
+                                          - periodSeconds
+                                          - type
+                                          - value
+                                          type: object
+                                        type: array
+                                        x-kubernetes-list-type: atomic
+                                      selectPolicy:
+                                        type: string
+                                      stabilizationWindowSeconds:
+                                        format: int32
+                                        type: integer
+                                      tolerance:
+                                        anyOf:
+                                        - type: integer
+                                        - type: string
+                                        pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                                        x-kubernetes-int-or-string: true
+                                    type: object
+                                type: object
+                            type: object
+                          keda:
+                            properties:
+                              advanced:
+                                properties:
+                                  horizontalPodAutoscalerConfig:
+                                    properties:
+                                      behavior:
+                                        properties:
+                                          scaleDown:
+                                            properties:
+                                              policies:
+                                                items:
+                                                  properties:
+                                                    periodSeconds:
+                                                      format: int32
+                                                      type: integer
+                                                    type:
+                                                      type: string
+                                                    value:
+                                                      format: int32
+                                                      type: integer
+                                                  required:
+                                                  - periodSeconds
+                                                  - type
+                                                  - value
+                                                  type: object
+                                                type: array
+                                                x-kubernetes-list-type: atomic
+                                              selectPolicy:
+                                                type: string
+                                              stabilizationWindowSeconds:
+                                                format: int32
+                                                type: integer
+                                              tolerance:
+                                                anyOf:
+                                                - type: integer
+                                                - type: string
+                                                pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                                                x-kubernetes-int-or-string: true
+                                            type: object
+                                          scaleUp:
+                                            properties:
+                                              policies:
+                                                items:
+                                                  properties:
+                                                    periodSeconds:
+                                                      format: int32
+                                                      type: integer
+                                                    type:
+                                                      type: string
+                                                    value:
+                                                      format: int32
+                                                      type: integer
+                                                  required:
+                                                  - periodSeconds
+                                                  - type
+                                                  - value
+                                                  type: object
+                                                type: array
+                                                x-kubernetes-list-type: atomic
+                                              selectPolicy:
+                                                type: string
+                                              stabilizationWindowSeconds:
+                                                format: int32
+                                                type: integer
+                                              tolerance:
+                                                anyOf:
+                                                - type: integer
+                                                - type: string
+                                                pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                                                x-kubernetes-int-or-string: true
+                                            type: object
+                                        type: object
+                                      name:
+                                        type: string
+                                    type: object
+                                  restoreToOriginalReplicaCount:
+                                    type: boolean
+                                  scalingModifiers:
+                                    properties:
+                                      activationTarget:
+                                        type: string
+                                      formula:
+                                        type: string
+                                      metricType:
+                                        enum:
+                                        - AverageValue
+                                        - Value
+                                        type: string
+                                      target:
+                                        type: string
+                                    type: object
+                                type: object
+                              cooldownPeriod:
+                                format: int32
+                                minimum: 0
+                                type: integer
+                              fallback:
+                                properties:
+                                  behavior:
+                                    default: static
+                                    enum:
+                                    - static
+                                    - currentReplicas
+                                    - currentReplicasIfHigher
+                                    - currentReplicasIfLower
+                                    type: string
+                                  failureThreshold:
+                                    format: int32
+                                    type: integer
+                                  replicas:
+                                    format: int32
+                                    type: integer
+                                required:
+                                - failureThreshold
+                                - replicas
+                                type: object
+                              idleReplicaCount:
+                                format: int32
+                                minimum: 1
+                                type: integer
+                              initialCooldownPeriod:
+                                format: int32
+                                minimum: 0
+                                type: integer
+                              pollingInterval:
+                                format: int32
+                                minimum: 1
+                                type: integer
+                            type: object
+                            x-kubernetes-validations:
+                            - message: scalingModifiers must not be set; WVA controls
+                                the scaling metric formula and logic
+                              rule: '!has(self.advanced) || (size(self.advanced.scalingModifiers.formula)
+                                == 0 && size(self.advanced.scalingModifiers.target)
+                                == 0 && size(self.advanced.scalingModifiers.activationTarget)
+                                == 0 && size(self.advanced.scalingModifiers.metricType)
+                                == 0)'
+                            - message: horizontalPodAutoscalerConfig.name must not
+                                be set; the controller manages the HPA name
+                              rule: '!has(self.advanced) || !has(self.advanced.horizontalPodAutoscalerConfig)
+                                || size(self.advanced.horizontalPodAutoscalerConfig.name)
+                                == 0'
+                          variantCost:
+                            default: "10.0"
+                            pattern: ^\d+(\.\d+)?$
+                            type: string
+                        type: object
+                        x-kubernetes-validations:
+                        - message: hpa and keda are mutually exclusive; choose one
+                            actuator backend
+                          rule: '!(has(self.hpa) && has(self.keda))'
+                        - message: either hpa or keda must be specified as the actuator
+                            backend
+                          rule: has(self.hpa) || has(self.keda)
+                    type: object
+                    x-kubernetes-validations:
+                    - message: maxReplicas is required when scaling is configured
+                      rule: has(self.maxReplicas)
+                    - message: wva is required when scaling is configured; it provides
+                        the autoscaling mechanism
+                      rule: has(self.wva)
+                    - message: minReplicas cannot exceed maxReplicas
+                      rule: '!has(self.minReplicas) || !has(self.maxReplicas) || self.minReplicas
+                        <= self.maxReplicas'
+                    - message: minReplicas is required when idleReplicaCount is set;
+                        idleReplicaCount must be less than minReplicas
+                      rule: '!has(self.wva) || !has(self.wva.keda) || !has(self.wva.keda.idleReplicaCount)
+                        || has(self.minReplicas)'
+                    - message: idleReplicaCount must be less than minReplicas; idleReplicaCount
+                        defines the replica floor when no triggers are active
+                      rule: '!has(self.wva) || !has(self.wva.keda) || !has(self.wva.keda.idleReplicaCount)
+                        || !has(self.minReplicas) || self.wva.keda.idleReplicaCount
+                        < self.minReplicas'
                   template:
                     properties:
                       activeDeadlineSeconds:
@@ -65331,6 +66107,10 @@ spec:
                         x-kubernetes-list-type: map
                     type: object
                 type: object
+                x-kubernetes-validations:
+                - message: replicas and scaling are mutually exclusive; use scaling
+                    for autoscaled deployments or replicas for static deployments
+                  rule: '!(has(self.replicas) && has(self.scaling))'
               replicas:
                 format: int32
                 minimum: 0
@@ -70706,6 +71486,262 @@ spec:
                         type: object
                     type: object
                 type: object
+              scaling:
+                properties:
+                  maxReplicas:
+                    format: int32
+                    minimum: 1
+                    type: integer
+                  minReplicas:
+                    format: int32
+                    minimum: 1
+                    type: integer
+                  wva:
+                    properties:
+                      hpa:
+                        properties:
+                          behavior:
+                            properties:
+                              scaleDown:
+                                properties:
+                                  policies:
+                                    items:
+                                      properties:
+                                        periodSeconds:
+                                          format: int32
+                                          type: integer
+                                        type:
+                                          type: string
+                                        value:
+                                          format: int32
+                                          type: integer
+                                      required:
+                                      - periodSeconds
+                                      - type
+                                      - value
+                                      type: object
+                                    type: array
+                                    x-kubernetes-list-type: atomic
+                                  selectPolicy:
+                                    type: string
+                                  stabilizationWindowSeconds:
+                                    format: int32
+                                    type: integer
+                                  tolerance:
+                                    anyOf:
+                                    - type: integer
+                                    - type: string
+                                    pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                                    x-kubernetes-int-or-string: true
+                                type: object
+                              scaleUp:
+                                properties:
+                                  policies:
+                                    items:
+                                      properties:
+                                        periodSeconds:
+                                          format: int32
+                                          type: integer
+                                        type:
+                                          type: string
+                                        value:
+                                          format: int32
+                                          type: integer
+                                      required:
+                                      - periodSeconds
+                                      - type
+                                      - value
+                                      type: object
+                                    type: array
+                                    x-kubernetes-list-type: atomic
+                                  selectPolicy:
+                                    type: string
+                                  stabilizationWindowSeconds:
+                                    format: int32
+                                    type: integer
+                                  tolerance:
+                                    anyOf:
+                                    - type: integer
+                                    - type: string
+                                    pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                                    x-kubernetes-int-or-string: true
+                                type: object
+                            type: object
+                        type: object
+                      keda:
+                        properties:
+                          advanced:
+                            properties:
+                              horizontalPodAutoscalerConfig:
+                                properties:
+                                  behavior:
+                                    properties:
+                                      scaleDown:
+                                        properties:
+                                          policies:
+                                            items:
+                                              properties:
+                                                periodSeconds:
+                                                  format: int32
+                                                  type: integer
+                                                type:
+                                                  type: string
+                                                value:
+                                                  format: int32
+                                                  type: integer
+                                              required:
+                                              - periodSeconds
+                                              - type
+                                              - value
+                                              type: object
+                                            type: array
+                                            x-kubernetes-list-type: atomic
+                                          selectPolicy:
+                                            type: string
+                                          stabilizationWindowSeconds:
+                                            format: int32
+                                            type: integer
+                                          tolerance:
+                                            anyOf:
+                                            - type: integer
+                                            - type: string
+                                            pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                                            x-kubernetes-int-or-string: true
+                                        type: object
+                                      scaleUp:
+                                        properties:
+                                          policies:
+                                            items:
+                                              properties:
+                                                periodSeconds:
+                                                  format: int32
+                                                  type: integer
+                                                type:
+                                                  type: string
+                                                value:
+                                                  format: int32
+                                                  type: integer
+                                              required:
+                                              - periodSeconds
+                                              - type
+                                              - value
+                                              type: object
+                                            type: array
+                                            x-kubernetes-list-type: atomic
+                                          selectPolicy:
+                                            type: string
+                                          stabilizationWindowSeconds:
+                                            format: int32
+                                            type: integer
+                                          tolerance:
+                                            anyOf:
+                                            - type: integer
+                                            - type: string
+                                            pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                                            x-kubernetes-int-or-string: true
+                                        type: object
+                                    type: object
+                                  name:
+                                    type: string
+                                type: object
+                              restoreToOriginalReplicaCount:
+                                type: boolean
+                              scalingModifiers:
+                                properties:
+                                  activationTarget:
+                                    type: string
+                                  formula:
+                                    type: string
+                                  metricType:
+                                    enum:
+                                    - AverageValue
+                                    - Value
+                                    type: string
+                                  target:
+                                    type: string
+                                type: object
+                            type: object
+                          cooldownPeriod:
+                            format: int32
+                            minimum: 0
+                            type: integer
+                          fallback:
+                            properties:
+                              behavior:
+                                default: static
+                                enum:
+                                - static
+                                - currentReplicas
+                                - currentReplicasIfHigher
+                                - currentReplicasIfLower
+                                type: string
+                              failureThreshold:
+                                format: int32
+                                type: integer
+                              replicas:
+                                format: int32
+                                type: integer
+                            required:
+                            - failureThreshold
+                            - replicas
+                            type: object
+                          idleReplicaCount:
+                            format: int32
+                            minimum: 1
+                            type: integer
+                          initialCooldownPeriod:
+                            format: int32
+                            minimum: 0
+                            type: integer
+                          pollingInterval:
+                            format: int32
+                            minimum: 1
+                            type: integer
+                        type: object
+                        x-kubernetes-validations:
+                        - message: scalingModifiers must not be set; WVA controls
+                            the scaling metric formula and logic
+                          rule: '!has(self.advanced) || (size(self.advanced.scalingModifiers.formula)
+                            == 0 && size(self.advanced.scalingModifiers.target) ==
+                            0 && size(self.advanced.scalingModifiers.activationTarget)
+                            == 0 && size(self.advanced.scalingModifiers.metricType)
+                            == 0)'
+                        - message: horizontalPodAutoscalerConfig.name must not be
+                            set; the controller manages the HPA name
+                          rule: '!has(self.advanced) || !has(self.advanced.horizontalPodAutoscalerConfig)
+                            || size(self.advanced.horizontalPodAutoscalerConfig.name)
+                            == 0'
+                      variantCost:
+                        default: "10.0"
+                        pattern: ^\d+(\.\d+)?$
+                        type: string
+                    type: object
+                    x-kubernetes-validations:
+                    - message: hpa and keda are mutually exclusive; choose one actuator
+                        backend
+                      rule: '!(has(self.hpa) && has(self.keda))'
+                    - message: either hpa or keda must be specified as the actuator
+                        backend
+                      rule: has(self.hpa) || has(self.keda)
+                type: object
+                x-kubernetes-validations:
+                - message: maxReplicas is required when scaling is configured
+                  rule: has(self.maxReplicas)
+                - message: wva is required when scaling is configured; it provides
+                    the autoscaling mechanism
+                  rule: has(self.wva)
+                - message: minReplicas cannot exceed maxReplicas
+                  rule: '!has(self.minReplicas) || !has(self.maxReplicas) || self.minReplicas
+                    <= self.maxReplicas'
+                - message: minReplicas is required when idleReplicaCount is set; idleReplicaCount
+                    must be less than minReplicas
+                  rule: '!has(self.wva) || !has(self.wva.keda) || !has(self.wva.keda.idleReplicaCount)
+                    || has(self.minReplicas)'
+                - message: idleReplicaCount must be less than minReplicas; idleReplicaCount
+                    defines the replica floor when no triggers are active
+                  rule: '!has(self.wva) || !has(self.wva.keda) || !has(self.wva.keda.idleReplicaCount)
+                    || !has(self.minReplicas) || self.wva.keda.idleReplicaCount <
+                    self.minReplicas'
               storageInitializer:
                 properties:
                   enabled:
@@ -78248,6 +79284,10 @@ spec:
                     x-kubernetes-list-type: map
                 type: object
             type: object
+            x-kubernetes-validations:
+            - message: replicas and scaling are mutually exclusive; use scaling for
+                autoscaled deployments or replicas for static deployments
+              rule: '!(has(self.replicas) && has(self.scaling))'
         type: object
     served: true
     storage: true
@@ -78414,6 +79454,262 @@ spec:
                     format: int32
                     minimum: 0
                     type: integer
+                  scaling:
+                    properties:
+                      maxReplicas:
+                        format: int32
+                        minimum: 1
+                        type: integer
+                      minReplicas:
+                        format: int32
+                        minimum: 1
+                        type: integer
+                      wva:
+                        properties:
+                          hpa:
+                            properties:
+                              behavior:
+                                properties:
+                                  scaleDown:
+                                    properties:
+                                      policies:
+                                        items:
+                                          properties:
+                                            periodSeconds:
+                                              format: int32
+                                              type: integer
+                                            type:
+                                              type: string
+                                            value:
+                                              format: int32
+                                              type: integer
+                                          required:
+                                          - periodSeconds
+                                          - type
+                                          - value
+                                          type: object
+                                        type: array
+                                        x-kubernetes-list-type: atomic
+                                      selectPolicy:
+                                        type: string
+                                      stabilizationWindowSeconds:
+                                        format: int32
+                                        type: integer
+                                      tolerance:
+                                        anyOf:
+                                        - type: integer
+                                        - type: string
+                                        pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                                        x-kubernetes-int-or-string: true
+                                    type: object
+                                  scaleUp:
+                                    properties:
+                                      policies:
+                                        items:
+                                          properties:
+                                            periodSeconds:
+                                              format: int32
+                                              type: integer
+                                            type:
+                                              type: string
+                                            value:
+                                              format: int32
+                                              type: integer
+                                          required:
+                                          - periodSeconds
+                                          - type
+                                          - value
+                                          type: object
+                                        type: array
+                                        x-kubernetes-list-type: atomic
+                                      selectPolicy:
+                                        type: string
+                                      stabilizationWindowSeconds:
+                                        format: int32
+                                        type: integer
+                                      tolerance:
+                                        anyOf:
+                                        - type: integer
+                                        - type: string
+                                        pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                                        x-kubernetes-int-or-string: true
+                                    type: object
+                                type: object
+                            type: object
+                          keda:
+                            properties:
+                              advanced:
+                                properties:
+                                  horizontalPodAutoscalerConfig:
+                                    properties:
+                                      behavior:
+                                        properties:
+                                          scaleDown:
+                                            properties:
+                                              policies:
+                                                items:
+                                                  properties:
+                                                    periodSeconds:
+                                                      format: int32
+                                                      type: integer
+                                                    type:
+                                                      type: string
+                                                    value:
+                                                      format: int32
+                                                      type: integer
+                                                  required:
+                                                  - periodSeconds
+                                                  - type
+                                                  - value
+                                                  type: object
+                                                type: array
+                                                x-kubernetes-list-type: atomic
+                                              selectPolicy:
+                                                type: string
+                                              stabilizationWindowSeconds:
+                                                format: int32
+                                                type: integer
+                                              tolerance:
+                                                anyOf:
+                                                - type: integer
+                                                - type: string
+                                                pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                                                x-kubernetes-int-or-string: true
+                                            type: object
+                                          scaleUp:
+                                            properties:
+                                              policies:
+                                                items:
+                                                  properties:
+                                                    periodSeconds:
+                                                      format: int32
+                                                      type: integer
+                                                    type:
+                                                      type: string
+                                                    value:
+                                                      format: int32
+                                                      type: integer
+                                                  required:
+                                                  - periodSeconds
+                                                  - type
+                                                  - value
+                                                  type: object
+                                                type: array
+                                                x-kubernetes-list-type: atomic
+                                              selectPolicy:
+                                                type: string
+                                              stabilizationWindowSeconds:
+                                                format: int32
+                                                type: integer
+                                              tolerance:
+                                                anyOf:
+                                                - type: integer
+                                                - type: string
+                                                pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                                                x-kubernetes-int-or-string: true
+                                            type: object
+                                        type: object
+                                      name:
+                                        type: string
+                                    type: object
+                                  restoreToOriginalReplicaCount:
+                                    type: boolean
+                                  scalingModifiers:
+                                    properties:
+                                      activationTarget:
+                                        type: string
+                                      formula:
+                                        type: string
+                                      metricType:
+                                        enum:
+                                        - AverageValue
+                                        - Value
+                                        type: string
+                                      target:
+                                        type: string
+                                    type: object
+                                type: object
+                              cooldownPeriod:
+                                format: int32
+                                minimum: 0
+                                type: integer
+                              fallback:
+                                properties:
+                                  behavior:
+                                    default: static
+                                    enum:
+                                    - static
+                                    - currentReplicas
+                                    - currentReplicasIfHigher
+                                    - currentReplicasIfLower
+                                    type: string
+                                  failureThreshold:
+                                    format: int32
+                                    type: integer
+                                  replicas:
+                                    format: int32
+                                    type: integer
+                                required:
+                                - failureThreshold
+                                - replicas
+                                type: object
+                              idleReplicaCount:
+                                format: int32
+                                minimum: 1
+                                type: integer
+                              initialCooldownPeriod:
+                                format: int32
+                                minimum: 0
+                                type: integer
+                              pollingInterval:
+                                format: int32
+                                minimum: 1
+                                type: integer
+                            type: object
+                            x-kubernetes-validations:
+                            - message: scalingModifiers must not be set; WVA controls
+                                the scaling metric formula and logic
+                              rule: '!has(self.advanced) || (size(self.advanced.scalingModifiers.formula)
+                                == 0 && size(self.advanced.scalingModifiers.target)
+                                == 0 && size(self.advanced.scalingModifiers.activationTarget)
+                                == 0 && size(self.advanced.scalingModifiers.metricType)
+                                == 0)'
+                            - message: horizontalPodAutoscalerConfig.name must not
+                                be set; the controller manages the HPA name
+                              rule: '!has(self.advanced) || !has(self.advanced.horizontalPodAutoscalerConfig)
+                                || size(self.advanced.horizontalPodAutoscalerConfig.name)
+                                == 0'
+                          variantCost:
+                            default: "10.0"
+                            pattern: ^\d+(\.\d+)?$
+                            type: string
+                        type: object
+                        x-kubernetes-validations:
+                        - message: hpa and keda are mutually exclusive; choose one
+                            actuator backend
+                          rule: '!(has(self.hpa) && has(self.keda))'
+                        - message: either hpa or keda must be specified as the actuator
+                            backend
+                          rule: has(self.hpa) || has(self.keda)
+                    type: object
+                    x-kubernetes-validations:
+                    - message: maxReplicas is required when scaling is configured
+                      rule: has(self.maxReplicas)
+                    - message: wva is required when scaling is configured; it provides
+                        the autoscaling mechanism
+                      rule: has(self.wva)
+                    - message: minReplicas cannot exceed maxReplicas
+                      rule: '!has(self.minReplicas) || !has(self.maxReplicas) || self.minReplicas
+                        <= self.maxReplicas'
+                    - message: minReplicas is required when idleReplicaCount is set;
+                        idleReplicaCount must be less than minReplicas
+                      rule: '!has(self.wva) || !has(self.wva.keda) || !has(self.wva.keda.idleReplicaCount)
+                        || has(self.minReplicas)'
+                    - message: idleReplicaCount must be less than minReplicas; idleReplicaCount
+                        defines the replica floor when no triggers are active
+                      rule: '!has(self.wva) || !has(self.wva.keda) || !has(self.wva.keda.idleReplicaCount)
+                        || !has(self.minReplicas) || self.wva.keda.idleReplicaCount
+                        < self.minReplicas'
                   template:
                     properties:
                       activeDeadlineSeconds:
@@ -85951,6 +87247,10 @@ spec:
                         x-kubernetes-list-type: map
                     type: object
                 type: object
+                x-kubernetes-validations:
+                - message: replicas and scaling are mutually exclusive; use scaling
+                    for autoscaled deployments or replicas for static deployments
+                  rule: '!(has(self.replicas) && has(self.scaling))'
               replicas:
                 format: int32
                 minimum: 0
@@ -91378,6 +92678,262 @@ spec:
                         type: object
                     type: object
                 type: object
+              scaling:
+                properties:
+                  maxReplicas:
+                    format: int32
+                    minimum: 1
+                    type: integer
+                  minReplicas:
+                    format: int32
+                    minimum: 1
+                    type: integer
+                  wva:
+                    properties:
+                      hpa:
+                        properties:
+                          behavior:
+                            properties:
+                              scaleDown:
+                                properties:
+                                  policies:
+                                    items:
+                                      properties:
+                                        periodSeconds:
+                                          format: int32
+                                          type: integer
+                                        type:
+                                          type: string
+                                        value:
+                                          format: int32
+                                          type: integer
+                                      required:
+                                      - periodSeconds
+                                      - type
+                                      - value
+                                      type: object
+                                    type: array
+                                    x-kubernetes-list-type: atomic
+                                  selectPolicy:
+                                    type: string
+                                  stabilizationWindowSeconds:
+                                    format: int32
+                                    type: integer
+                                  tolerance:
+                                    anyOf:
+                                    - type: integer
+                                    - type: string
+                                    pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                                    x-kubernetes-int-or-string: true
+                                type: object
+                              scaleUp:
+                                properties:
+                                  policies:
+                                    items:
+                                      properties:
+                                        periodSeconds:
+                                          format: int32
+                                          type: integer
+                                        type:
+                                          type: string
+                                        value:
+                                          format: int32
+                                          type: integer
+                                      required:
+                                      - periodSeconds
+                                      - type
+                                      - value
+                                      type: object
+                                    type: array
+                                    x-kubernetes-list-type: atomic
+                                  selectPolicy:
+                                    type: string
+                                  stabilizationWindowSeconds:
+                                    format: int32
+                                    type: integer
+                                  tolerance:
+                                    anyOf:
+                                    - type: integer
+                                    - type: string
+                                    pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                                    x-kubernetes-int-or-string: true
+                                type: object
+                            type: object
+                        type: object
+                      keda:
+                        properties:
+                          advanced:
+                            properties:
+                              horizontalPodAutoscalerConfig:
+                                properties:
+                                  behavior:
+                                    properties:
+                                      scaleDown:
+                                        properties:
+                                          policies:
+                                            items:
+                                              properties:
+                                                periodSeconds:
+                                                  format: int32
+                                                  type: integer
+                                                type:
+                                                  type: string
+                                                value:
+                                                  format: int32
+                                                  type: integer
+                                              required:
+                                              - periodSeconds
+                                              - type
+                                              - value
+                                              type: object
+                                            type: array
+                                            x-kubernetes-list-type: atomic
+                                          selectPolicy:
+                                            type: string
+                                          stabilizationWindowSeconds:
+                                            format: int32
+                                            type: integer
+                                          tolerance:
+                                            anyOf:
+                                            - type: integer
+                                            - type: string
+                                            pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                                            x-kubernetes-int-or-string: true
+                                        type: object
+                                      scaleUp:
+                                        properties:
+                                          policies:
+                                            items:
+                                              properties:
+                                                periodSeconds:
+                                                  format: int32
+                                                  type: integer
+                                                type:
+                                                  type: string
+                                                value:
+                                                  format: int32
+                                                  type: integer
+                                              required:
+                                              - periodSeconds
+                                              - type
+                                              - value
+                                              type: object
+                                            type: array
+                                            x-kubernetes-list-type: atomic
+                                          selectPolicy:
+                                            type: string
+                                          stabilizationWindowSeconds:
+                                            format: int32
+                                            type: integer
+                                          tolerance:
+                                            anyOf:
+                                            - type: integer
+                                            - type: string
+                                            pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                                            x-kubernetes-int-or-string: true
+                                        type: object
+                                    type: object
+                                  name:
+                                    type: string
+                                type: object
+                              restoreToOriginalReplicaCount:
+                                type: boolean
+                              scalingModifiers:
+                                properties:
+                                  activationTarget:
+                                    type: string
+                                  formula:
+                                    type: string
+                                  metricType:
+                                    enum:
+                                    - AverageValue
+                                    - Value
+                                    type: string
+                                  target:
+                                    type: string
+                                type: object
+                            type: object
+                          cooldownPeriod:
+                            format: int32
+                            minimum: 0
+                            type: integer
+                          fallback:
+                            properties:
+                              behavior:
+                                default: static
+                                enum:
+                                - static
+                                - currentReplicas
+                                - currentReplicasIfHigher
+                                - currentReplicasIfLower
+                                type: string
+                              failureThreshold:
+                                format: int32
+                                type: integer
+                              replicas:
+                                format: int32
+                                type: integer
+                            required:
+                            - failureThreshold
+                            - replicas
+                            type: object
+                          idleReplicaCount:
+                            format: int32
+                            minimum: 1
+                            type: integer
+                          initialCooldownPeriod:
+                            format: int32
+                            minimum: 0
+                            type: integer
+                          pollingInterval:
+                            format: int32
+                            minimum: 1
+                            type: integer
+                        type: object
+                        x-kubernetes-validations:
+                        - message: scalingModifiers must not be set; WVA controls
+                            the scaling metric formula and logic
+                          rule: '!has(self.advanced) || (size(self.advanced.scalingModifiers.formula)
+                            == 0 && size(self.advanced.scalingModifiers.target) ==
+                            0 && size(self.advanced.scalingModifiers.activationTarget)
+                            == 0 && size(self.advanced.scalingModifiers.metricType)
+                            == 0)'
+                        - message: horizontalPodAutoscalerConfig.name must not be
+                            set; the controller manages the HPA name
+                          rule: '!has(self.advanced) || !has(self.advanced.horizontalPodAutoscalerConfig)
+                            || size(self.advanced.horizontalPodAutoscalerConfig.name)
+                            == 0'
+                      variantCost:
+                        default: "10.0"
+                        pattern: ^\d+(\.\d+)?$
+                        type: string
+                    type: object
+                    x-kubernetes-validations:
+                    - message: hpa and keda are mutually exclusive; choose one actuator
+                        backend
+                      rule: '!(has(self.hpa) && has(self.keda))'
+                    - message: either hpa or keda must be specified as the actuator
+                        backend
+                      rule: has(self.hpa) || has(self.keda)
+                type: object
+                x-kubernetes-validations:
+                - message: maxReplicas is required when scaling is configured
+                  rule: has(self.maxReplicas)
+                - message: wva is required when scaling is configured; it provides
+                    the autoscaling mechanism
+                  rule: has(self.wva)
+                - message: minReplicas cannot exceed maxReplicas
+                  rule: '!has(self.minReplicas) || !has(self.maxReplicas) || self.minReplicas
+                    <= self.maxReplicas'
+                - message: minReplicas is required when idleReplicaCount is set; idleReplicaCount
+                    must be less than minReplicas
+                  rule: '!has(self.wva) || !has(self.wva.keda) || !has(self.wva.keda.idleReplicaCount)
+                    || has(self.minReplicas)'
+                - message: idleReplicaCount must be less than minReplicas; idleReplicaCount
+                    defines the replica floor when no triggers are active
+                  rule: '!has(self.wva) || !has(self.wva.keda) || !has(self.wva.keda.idleReplicaCount)
+                    || !has(self.minReplicas) || self.wva.keda.idleReplicaCount <
+                    self.minReplicas'
               storageInitializer:
                 properties:
                   enabled:
@@ -98920,6 +100476,10 @@ spec:
                     x-kubernetes-list-type: map
                 type: object
             type: object
+            x-kubernetes-validations:
+            - message: replicas and scaling are mutually exclusive; use scaling for
+                autoscaled deployments or replicas for static deployments
+              rule: '!(has(self.replicas) && has(self.scaling))'
           status:
             properties:
               address:
@@ -99107,6 +100667,262 @@ spec:
                     format: int32
                     minimum: 0
                     type: integer
+                  scaling:
+                    properties:
+                      maxReplicas:
+                        format: int32
+                        minimum: 1
+                        type: integer
+                      minReplicas:
+                        format: int32
+                        minimum: 1
+                        type: integer
+                      wva:
+                        properties:
+                          hpa:
+                            properties:
+                              behavior:
+                                properties:
+                                  scaleDown:
+                                    properties:
+                                      policies:
+                                        items:
+                                          properties:
+                                            periodSeconds:
+                                              format: int32
+                                              type: integer
+                                            type:
+                                              type: string
+                                            value:
+                                              format: int32
+                                              type: integer
+                                          required:
+                                          - periodSeconds
+                                          - type
+                                          - value
+                                          type: object
+                                        type: array
+                                        x-kubernetes-list-type: atomic
+                                      selectPolicy:
+                                        type: string
+                                      stabilizationWindowSeconds:
+                                        format: int32
+                                        type: integer
+                                      tolerance:
+                                        anyOf:
+                                        - type: integer
+                                        - type: string
+                                        pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                                        x-kubernetes-int-or-string: true
+                                    type: object
+                                  scaleUp:
+                                    properties:
+                                      policies:
+                                        items:
+                                          properties:
+                                            periodSeconds:
+                                              format: int32
+                                              type: integer
+                                            type:
+                                              type: string
+                                            value:
+                                              format: int32
+                                              type: integer
+                                          required:
+                                          - periodSeconds
+                                          - type
+                                          - value
+                                          type: object
+                                        type: array
+                                        x-kubernetes-list-type: atomic
+                                      selectPolicy:
+                                        type: string
+                                      stabilizationWindowSeconds:
+                                        format: int32
+                                        type: integer
+                                      tolerance:
+                                        anyOf:
+                                        - type: integer
+                                        - type: string
+                                        pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                                        x-kubernetes-int-or-string: true
+                                    type: object
+                                type: object
+                            type: object
+                          keda:
+                            properties:
+                              advanced:
+                                properties:
+                                  horizontalPodAutoscalerConfig:
+                                    properties:
+                                      behavior:
+                                        properties:
+                                          scaleDown:
+                                            properties:
+                                              policies:
+                                                items:
+                                                  properties:
+                                                    periodSeconds:
+                                                      format: int32
+                                                      type: integer
+                                                    type:
+                                                      type: string
+                                                    value:
+                                                      format: int32
+                                                      type: integer
+                                                  required:
+                                                  - periodSeconds
+                                                  - type
+                                                  - value
+                                                  type: object
+                                                type: array
+                                                x-kubernetes-list-type: atomic
+                                              selectPolicy:
+                                                type: string
+                                              stabilizationWindowSeconds:
+                                                format: int32
+                                                type: integer
+                                              tolerance:
+                                                anyOf:
+                                                - type: integer
+                                                - type: string
+                                                pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                                                x-kubernetes-int-or-string: true
+                                            type: object
+                                          scaleUp:
+                                            properties:
+                                              policies:
+                                                items:
+                                                  properties:
+                                                    periodSeconds:
+                                                      format: int32
+                                                      type: integer
+                                                    type:
+                                                      type: string
+                                                    value:
+                                                      format: int32
+                                                      type: integer
+                                                  required:
+                                                  - periodSeconds
+                                                  - type
+                                                  - value
+                                                  type: object
+                                                type: array
+                                                x-kubernetes-list-type: atomic
+                                              selectPolicy:
+                                                type: string
+                                              stabilizationWindowSeconds:
+                                                format: int32
+                                                type: integer
+                                              tolerance:
+                                                anyOf:
+                                                - type: integer
+                                                - type: string
+                                                pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                                                x-kubernetes-int-or-string: true
+                                            type: object
+                                        type: object
+                                      name:
+                                        type: string
+                                    type: object
+                                  restoreToOriginalReplicaCount:
+                                    type: boolean
+                                  scalingModifiers:
+                                    properties:
+                                      activationTarget:
+                                        type: string
+                                      formula:
+                                        type: string
+                                      metricType:
+                                        enum:
+                                        - AverageValue
+                                        - Value
+                                        type: string
+                                      target:
+                                        type: string
+                                    type: object
+                                type: object
+                              cooldownPeriod:
+                                format: int32
+                                minimum: 0
+                                type: integer
+                              fallback:
+                                properties:
+                                  behavior:
+                                    default: static
+                                    enum:
+                                    - static
+                                    - currentReplicas
+                                    - currentReplicasIfHigher
+                                    - currentReplicasIfLower
+                                    type: string
+                                  failureThreshold:
+                                    format: int32
+                                    type: integer
+                                  replicas:
+                                    format: int32
+                                    type: integer
+                                required:
+                                - failureThreshold
+                                - replicas
+                                type: object
+                              idleReplicaCount:
+                                format: int32
+                                minimum: 1
+                                type: integer
+                              initialCooldownPeriod:
+                                format: int32
+                                minimum: 0
+                                type: integer
+                              pollingInterval:
+                                format: int32
+                                minimum: 1
+                                type: integer
+                            type: object
+                            x-kubernetes-validations:
+                            - message: scalingModifiers must not be set; WVA controls
+                                the scaling metric formula and logic
+                              rule: '!has(self.advanced) || (size(self.advanced.scalingModifiers.formula)
+                                == 0 && size(self.advanced.scalingModifiers.target)
+                                == 0 && size(self.advanced.scalingModifiers.activationTarget)
+                                == 0 && size(self.advanced.scalingModifiers.metricType)
+                                == 0)'
+                            - message: horizontalPodAutoscalerConfig.name must not
+                                be set; the controller manages the HPA name
+                              rule: '!has(self.advanced) || !has(self.advanced.horizontalPodAutoscalerConfig)
+                                || size(self.advanced.horizontalPodAutoscalerConfig.name)
+                                == 0'
+                          variantCost:
+                            default: "10.0"
+                            pattern: ^\d+(\.\d+)?$
+                            type: string
+                        type: object
+                        x-kubernetes-validations:
+                        - message: hpa and keda are mutually exclusive; choose one
+                            actuator backend
+                          rule: '!(has(self.hpa) && has(self.keda))'
+                        - message: either hpa or keda must be specified as the actuator
+                            backend
+                          rule: has(self.hpa) || has(self.keda)
+                    type: object
+                    x-kubernetes-validations:
+                    - message: maxReplicas is required when scaling is configured
+                      rule: has(self.maxReplicas)
+                    - message: wva is required when scaling is configured; it provides
+                        the autoscaling mechanism
+                      rule: has(self.wva)
+                    - message: minReplicas cannot exceed maxReplicas
+                      rule: '!has(self.minReplicas) || !has(self.maxReplicas) || self.minReplicas
+                        <= self.maxReplicas'
+                    - message: minReplicas is required when idleReplicaCount is set;
+                        idleReplicaCount must be less than minReplicas
+                      rule: '!has(self.wva) || !has(self.wva.keda) || !has(self.wva.keda.idleReplicaCount)
+                        || has(self.minReplicas)'
+                    - message: idleReplicaCount must be less than minReplicas; idleReplicaCount
+                        defines the replica floor when no triggers are active
+                      rule: '!has(self.wva) || !has(self.wva.keda) || !has(self.wva.keda.idleReplicaCount)
+                        || !has(self.minReplicas) || self.wva.keda.idleReplicaCount
+                        < self.minReplicas'
                   template:
                     properties:
                       activeDeadlineSeconds:
@@ -106644,6 +108460,10 @@ spec:
                         x-kubernetes-list-type: map
                     type: object
                 type: object
+                x-kubernetes-validations:
+                - message: replicas and scaling are mutually exclusive; use scaling
+                    for autoscaled deployments or replicas for static deployments
+                  rule: '!(has(self.replicas) && has(self.scaling))'
               replicas:
                 format: int32
                 minimum: 0
@@ -112101,6 +113921,262 @@ spec:
                         type: object
                     type: object
                 type: object
+              scaling:
+                properties:
+                  maxReplicas:
+                    format: int32
+                    minimum: 1
+                    type: integer
+                  minReplicas:
+                    format: int32
+                    minimum: 1
+                    type: integer
+                  wva:
+                    properties:
+                      hpa:
+                        properties:
+                          behavior:
+                            properties:
+                              scaleDown:
+                                properties:
+                                  policies:
+                                    items:
+                                      properties:
+                                        periodSeconds:
+                                          format: int32
+                                          type: integer
+                                        type:
+                                          type: string
+                                        value:
+                                          format: int32
+                                          type: integer
+                                      required:
+                                      - periodSeconds
+                                      - type
+                                      - value
+                                      type: object
+                                    type: array
+                                    x-kubernetes-list-type: atomic
+                                  selectPolicy:
+                                    type: string
+                                  stabilizationWindowSeconds:
+                                    format: int32
+                                    type: integer
+                                  tolerance:
+                                    anyOf:
+                                    - type: integer
+                                    - type: string
+                                    pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                                    x-kubernetes-int-or-string: true
+                                type: object
+                              scaleUp:
+                                properties:
+                                  policies:
+                                    items:
+                                      properties:
+                                        periodSeconds:
+                                          format: int32
+                                          type: integer
+                                        type:
+                                          type: string
+                                        value:
+                                          format: int32
+                                          type: integer
+                                      required:
+                                      - periodSeconds
+                                      - type
+                                      - value
+                                      type: object
+                                    type: array
+                                    x-kubernetes-list-type: atomic
+                                  selectPolicy:
+                                    type: string
+                                  stabilizationWindowSeconds:
+                                    format: int32
+                                    type: integer
+                                  tolerance:
+                                    anyOf:
+                                    - type: integer
+                                    - type: string
+                                    pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                                    x-kubernetes-int-or-string: true
+                                type: object
+                            type: object
+                        type: object
+                      keda:
+                        properties:
+                          advanced:
+                            properties:
+                              horizontalPodAutoscalerConfig:
+                                properties:
+                                  behavior:
+                                    properties:
+                                      scaleDown:
+                                        properties:
+                                          policies:
+                                            items:
+                                              properties:
+                                                periodSeconds:
+                                                  format: int32
+                                                  type: integer
+                                                type:
+                                                  type: string
+                                                value:
+                                                  format: int32
+                                                  type: integer
+                                              required:
+                                              - periodSeconds
+                                              - type
+                                              - value
+                                              type: object
+                                            type: array
+                                            x-kubernetes-list-type: atomic
+                                          selectPolicy:
+                                            type: string
+                                          stabilizationWindowSeconds:
+                                            format: int32
+                                            type: integer
+                                          tolerance:
+                                            anyOf:
+                                            - type: integer
+                                            - type: string
+                                            pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                                            x-kubernetes-int-or-string: true
+                                        type: object
+                                      scaleUp:
+                                        properties:
+                                          policies:
+                                            items:
+                                              properties:
+                                                periodSeconds:
+                                                  format: int32
+                                                  type: integer
+                                                type:
+                                                  type: string
+                                                value:
+                                                  format: int32
+                                                  type: integer
+                                              required:
+                                              - periodSeconds
+                                              - type
+                                              - value
+                                              type: object
+                                            type: array
+                                            x-kubernetes-list-type: atomic
+                                          selectPolicy:
+                                            type: string
+                                          stabilizationWindowSeconds:
+                                            format: int32
+                                            type: integer
+                                          tolerance:
+                                            anyOf:
+                                            - type: integer
+                                            - type: string
+                                            pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                                            x-kubernetes-int-or-string: true
+                                        type: object
+                                    type: object
+                                  name:
+                                    type: string
+                                type: object
+                              restoreToOriginalReplicaCount:
+                                type: boolean
+                              scalingModifiers:
+                                properties:
+                                  activationTarget:
+                                    type: string
+                                  formula:
+                                    type: string
+                                  metricType:
+                                    enum:
+                                    - AverageValue
+                                    - Value
+                                    type: string
+                                  target:
+                                    type: string
+                                type: object
+                            type: object
+                          cooldownPeriod:
+                            format: int32
+                            minimum: 0
+                            type: integer
+                          fallback:
+                            properties:
+                              behavior:
+                                default: static
+                                enum:
+                                - static
+                                - currentReplicas
+                                - currentReplicasIfHigher
+                                - currentReplicasIfLower
+                                type: string
+                              failureThreshold:
+                                format: int32
+                                type: integer
+                              replicas:
+                                format: int32
+                                type: integer
+                            required:
+                            - failureThreshold
+                            - replicas
+                            type: object
+                          idleReplicaCount:
+                            format: int32
+                            minimum: 1
+                            type: integer
+                          initialCooldownPeriod:
+                            format: int32
+                            minimum: 0
+                            type: integer
+                          pollingInterval:
+                            format: int32
+                            minimum: 1
+                            type: integer
+                        type: object
+                        x-kubernetes-validations:
+                        - message: scalingModifiers must not be set; WVA controls
+                            the scaling metric formula and logic
+                          rule: '!has(self.advanced) || (size(self.advanced.scalingModifiers.formula)
+                            == 0 && size(self.advanced.scalingModifiers.target) ==
+                            0 && size(self.advanced.scalingModifiers.activationTarget)
+                            == 0 && size(self.advanced.scalingModifiers.metricType)
+                            == 0)'
+                        - message: horizontalPodAutoscalerConfig.name must not be
+                            set; the controller manages the HPA name
+                          rule: '!has(self.advanced) || !has(self.advanced.horizontalPodAutoscalerConfig)
+                            || size(self.advanced.horizontalPodAutoscalerConfig.name)
+                            == 0'
+                      variantCost:
+                        default: "10.0"
+                        pattern: ^\d+(\.\d+)?$
+                        type: string
+                    type: object
+                    x-kubernetes-validations:
+                    - message: hpa and keda are mutually exclusive; choose one actuator
+                        backend
+                      rule: '!(has(self.hpa) && has(self.keda))'
+                    - message: either hpa or keda must be specified as the actuator
+                        backend
+                      rule: has(self.hpa) || has(self.keda)
+                type: object
+                x-kubernetes-validations:
+                - message: maxReplicas is required when scaling is configured
+                  rule: has(self.maxReplicas)
+                - message: wva is required when scaling is configured; it provides
+                    the autoscaling mechanism
+                  rule: has(self.wva)
+                - message: minReplicas cannot exceed maxReplicas
+                  rule: '!has(self.minReplicas) || !has(self.maxReplicas) || self.minReplicas
+                    <= self.maxReplicas'
+                - message: minReplicas is required when idleReplicaCount is set; idleReplicaCount
+                    must be less than minReplicas
+                  rule: '!has(self.wva) || !has(self.wva.keda) || !has(self.wva.keda.idleReplicaCount)
+                    || has(self.minReplicas)'
+                - message: idleReplicaCount must be less than minReplicas; idleReplicaCount
+                    defines the replica floor when no triggers are active
+                  rule: '!has(self.wva) || !has(self.wva.keda) || !has(self.wva.keda.idleReplicaCount)
+                    || !has(self.minReplicas) || self.wva.keda.idleReplicaCount <
+                    self.minReplicas'
               storageInitializer:
                 properties:
                   enabled:
@@ -119643,6 +121719,10 @@ spec:
                     x-kubernetes-list-type: map
                 type: object
             type: object
+            x-kubernetes-validations:
+            - message: replicas and scaling are mutually exclusive; use scaling for
+                autoscaled deployments or replicas for static deployments
+              rule: '!(has(self.replicas) && has(self.scaling))'
           status:
             properties:
               address:
