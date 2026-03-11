@@ -61446,6 +61446,10 @@ spec:
                 - message: replicas and scaling are mutually exclusive; use scaling
                     for autoscaled deployments or replicas for static deployments
                   rule: '!(has(self.replicas) && has(self.scaling))'
+                - message: autoscaling (scaling) is not supported for multi-node deployments
+                    (worker is set); remove scaling and use replicas instead to set
+                    a fixed replica count
+                  rule: '!(has(self.worker) && has(self.scaling))'
               replicas:
                 format: int32
                 minimum: 0
@@ -74623,6 +74627,10 @@ spec:
             - message: replicas and scaling are mutually exclusive; use scaling for
                 autoscaled deployments or replicas for static deployments
               rule: '!(has(self.replicas) && has(self.scaling))'
+            - message: autoscaling (scaling) is not supported for multi-node deployments
+                (worker is set); remove scaling and use replicas instead to set a
+                fixed replica count
+              rule: '!(has(self.worker) && has(self.scaling))'
         type: object
     served: true
     storage: true
@@ -103799,6 +103807,10 @@ spec:
                 - message: replicas and scaling are mutually exclusive; use scaling
                     for autoscaled deployments or replicas for static deployments
                   rule: '!(has(self.replicas) && has(self.scaling))'
+                - message: autoscaling (scaling) is not supported for multi-node deployments
+                    (worker is set); remove scaling and use replicas instead to set
+                    a fixed replica count
+                  rule: '!(has(self.worker) && has(self.scaling))'
               replicas:
                 format: int32
                 minimum: 0
@@ -117058,6 +117070,10 @@ spec:
             - message: replicas and scaling are mutually exclusive; use scaling for
                 autoscaled deployments or replicas for static deployments
               rule: '!(has(self.replicas) && has(self.scaling))'
+            - message: autoscaling (scaling) is not supported for multi-node deployments
+                (worker is set); remove scaling and use replicas instead to set a
+                fixed replica count
+              rule: '!(has(self.worker) && has(self.scaling))'
           status:
             properties:
               address:
