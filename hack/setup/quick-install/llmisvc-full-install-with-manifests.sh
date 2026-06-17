@@ -659,7 +659,7 @@ KEDA_VERSION=2.18.0
 OPENTELEMETRY_OPERATOR_VERSION=0.74.3
 LWS_VERSION=v0.8.0
 GATEWAY_API_VERSION=v1.4.1
-GIE_VERSION=v1.3.1
+GIE_VERSION=v1.5.0
 WVA_VERSION=v0.7.0
 
 #================================================
@@ -1027,7 +1027,7 @@ uninstall_gateway_api_extension_crd() {
 }
 
 install_gateway_api_extension_crd() {
-    if kubectl get crd inferencepools.inference.networking.x-k8s.io &>/dev/null; then
+    if kubectl get crd inferencepools.inference.networking.k8s.io &>/dev/null; then
         if [ "$REINSTALL" = false ]; then
             log_info "Gateway Inference Extension CRDs are already installed. Use --reinstall to reinstall."
             return 0
@@ -1043,7 +1043,7 @@ install_gateway_api_extension_crd() {
     log_success "Successfully installed Gateway Inference Extension CRDs ${GIE_VERSION}"
 
     wait_for_crds "60s" \
-        "inferencepools.inference.networking.x-k8s.io" \
+        "inferencepools.inference.networking.k8s.io" \
         "inferenceobjectives.inference.networking.x-k8s.io"
 
     log_success "Gateway Inference Extension CRDs are ready!"
@@ -15691,18 +15691,15 @@ spec:
                               extensionRef:
                                 properties:
                                   failureMode:
-                                    default: FailClose
                                     enum:
                                     - FailOpen
                                     - FailClose
                                     type: string
                                   group:
-                                    default: ""
                                     maxLength: 253
                                     pattern: ^$|^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$
                                     type: string
                                   kind:
-                                    default: Service
                                     maxLength: 63
                                     minLength: 1
                                     pattern: ^[a-zA-Z]([-a-zA-Z0-9]*[a-zA-Z0-9])?$
@@ -15717,22 +15714,19 @@ spec:
                                     minimum: 1
                                     type: integer
                                 required:
+                                - failureMode
                                 - name
                                 type: object
                               selector:
                                 additionalProperties:
                                   maxLength: 63
                                   minLength: 0
-                                  pattern: ^(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])?$
                                   type: string
                                 type: object
                               targetPortNumber:
                                 format: int32
-                                maximum: 65535
-                                minimum: 1
                                 type: integer
                             required:
-                            - extensionRef
                             - selector
                             - targetPortNumber
                             type: object
@@ -36776,6 +36770,12 @@ spec:
                             x-kubernetes-map-type: atomic
                           spec:
                             properties:
+                              appProtocol:
+                                default: http
+                                enum:
+                                - http
+                                - kubernetes.io/h2c
+                                type: string
                               endpointPickerRef:
                                 properties:
                                   failureMode:
@@ -58024,18 +58024,15 @@ spec:
                               extensionRef:
                                 properties:
                                   failureMode:
-                                    default: FailClose
                                     enum:
                                     - FailOpen
                                     - FailClose
                                     type: string
                                   group:
-                                    default: ""
                                     maxLength: 253
                                     pattern: ^$|^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$
                                     type: string
                                   kind:
-                                    default: Service
                                     maxLength: 63
                                     minLength: 1
                                     pattern: ^[a-zA-Z]([-a-zA-Z0-9]*[a-zA-Z0-9])?$
@@ -58050,22 +58047,19 @@ spec:
                                     minimum: 1
                                     type: integer
                                 required:
+                                - failureMode
                                 - name
                                 type: object
                               selector:
                                 additionalProperties:
                                   maxLength: 63
                                   minLength: 0
-                                  pattern: ^(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])?$
                                   type: string
                                 type: object
                               targetPortNumber:
                                 format: int32
-                                maximum: 65535
-                                minimum: 1
                                 type: integer
                             required:
-                            - extensionRef
                             - selector
                             - targetPortNumber
                             type: object
@@ -79382,6 +79376,12 @@ spec:
                             x-kubernetes-map-type: atomic
                           spec:
                             properties:
+                              appProtocol:
+                                default: http
+                                enum:
+                                - http
+                                - kubernetes.io/h2c
+                                type: string
                               endpointPickerRef:
                                 properties:
                                   failureMode:
