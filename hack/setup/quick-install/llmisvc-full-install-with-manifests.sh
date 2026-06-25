@@ -658,7 +658,7 @@ ISTIO_VERSION=1.27.1
 KEDA_VERSION=2.18.0
 OPENTELEMETRY_OPERATOR_VERSION=0.74.3
 LWS_VERSION=v0.8.0
-GATEWAY_API_VERSION=v1.4.1
+GATEWAY_API_VERSION=v1.5.1
 GIE_VERSION=v1.5.0
 WVA_VERSION=v0.7.0
 
@@ -1017,6 +1017,39 @@ install_cert_manager() {
 }
 
 # ----------------------------------------
+# CLI/Component: gateway-api-crd
+# ----------------------------------------
+
+uninstall_gateway_api_crd() {
+    log_info "Uninstalling Gateway API CRDs..."
+    kubectl delete -f "https://github.com/kubernetes-sigs/gateway-api/releases/download/${GATEWAY_API_VERSION}/standard-install.yaml" --ignore-not-found=true 2>/dev/null || true
+    log_success "Gateway API CRDs uninstalled"
+}
+
+install_gateway_api_crd() {
+    if kubectl get crd gateways.gateway.networking.k8s.io &>/dev/null; then
+        if [ "$REINSTALL" = false ]; then
+            log_info "Gateway API CRDs are already installed. Use --reinstall to reinstall."
+            return 0
+        else
+            log_info "Reinstalling Gateway API CRDs..."
+            uninstall_gateway_api_crd
+        fi
+    fi
+
+    log_info "Installing Gateway API CRDs ${GATEWAY_API_VERSION}..."
+    kubectl apply -f "https://github.com/kubernetes-sigs/gateway-api/releases/download/${GATEWAY_API_VERSION}/standard-install.yaml"
+
+    log_success "Successfully installed Gateway API CRDs ${GATEWAY_API_VERSION}"
+
+    wait_for_crds "60s" \
+        "gateways.gateway.networking.k8s.io" \
+        "gatewayclasses.gateway.networking.k8s.io"
+
+    log_success "Gateway API CRDs are ready!"
+}
+
+# ----------------------------------------
 # CLI/Component: gateway-api-extension-crd
 # ----------------------------------------
 
@@ -1073,11 +1106,28 @@ install_envoy_gateway() {
         fi
     fi
 
+    log_info "Installing Envoy Gateway CRDs ${ENVOY_GATEWAY_VERSION}..."
+    helm show crds oci://docker.io/envoyproxy/gateway-helm \
+        --version "${ENVOY_GATEWAY_VERSION}" \
+        | yq 'select(.spec.group == "gateway.envoyproxy.io")' \
+        | kubectl apply --server-side --force-conflicts -f -
+
+    wait_for_crds "60s" \
+        "backends.gateway.envoyproxy.io" \
+        "backendtrafficpolicies.gateway.envoyproxy.io" \
+        "clienttrafficpolicies.gateway.envoyproxy.io" \
+        "envoyextensionpolicies.gateway.envoyproxy.io" \
+        "envoypatchpolicies.gateway.envoyproxy.io" \
+        "envoyproxies.gateway.envoyproxy.io" \
+        "httproutefilters.gateway.envoyproxy.io" \
+        "securitypolicies.gateway.envoyproxy.io"
+
     log_info "Installing Envoy Gateway ${ENVOY_GATEWAY_VERSION}..."
     helm upgrade -i eg oci://docker.io/envoyproxy/gateway-helm \
         --version "${ENVOY_GATEWAY_VERSION}" \
         -n envoy-gateway-system \
         --create-namespace \
+        --skip-crds \
         --wait
 
     log_success "Successfully installed Envoy Gateway ${ENVOY_GATEWAY_VERSION} via Helm"
@@ -1118,6 +1168,7 @@ install_envoy_ai_gateway() {
         --version "${ENVOY_GATEWAY_VERSION}" \
         -n envoy-gateway-system \
         --create-namespace \
+        --skip-crds \
         -f https://raw.githubusercontent.com/envoyproxy/ai-gateway/${ENVOY_AI_GATEWAY_VERSION}/manifests/envoy-gateway-values.yaml \
         -f https://raw.githubusercontent.com/envoyproxy/ai-gateway/${ENVOY_AI_GATEWAY_VERSION}/examples/inference-pool/envoy-gateway-values-addon.yaml \
         --wait
@@ -1476,6 +1527,7 @@ main() {
         uninstall_envoy_ai_gateway
         uninstall_envoy_gateway
         uninstall_gateway_api_extension_crd
+        uninstall_gateway_api_crd
         uninstall_cert_manager
         uninstall_external_lb
         
@@ -1498,6 +1550,7 @@ main() {
     install_yq
     install_external_lb
     install_cert_manager
+    install_gateway_api_crd
     install_gateway_api_extension_crd
     install_envoy_gateway
     install_envoy_ai_gateway
@@ -14347,6 +14400,12 @@ spec:
                                                       maxItems: 64
                                                       type: array
                                                       x-kubernetes-list-type: set
+                                                      x-kubernetes-validations:
+                                                      - message: AllowHeaders cannot
+                                                          contain '*' alongside other
+                                                          methods
+                                                        rule: '!(''*'' in self &&
+                                                          self.size() > 1)'
                                                     allowMethods:
                                                       items:
                                                         enum:
@@ -14374,7 +14433,7 @@ spec:
                                                       items:
                                                         maxLength: 253
                                                         minLength: 1
-                                                        pattern: (^\*$)|(^([a-zA-Z][a-zA-Z0-9+\-.]+):\/\/([^:/?#]+)(:([0-9]{1,5}))?$)
+                                                        pattern: (^\*$)|(^(http(s)?):\/\/(((\*\.)?([a-zA-Z0-9\-]+\.)*[a-zA-Z0-9-]+|\*)(:([0-9]{1,5}))?)$)
                                                         type: string
                                                       maxItems: 64
                                                       type: array
@@ -14701,6 +14760,9 @@ spec:
                                                       enum:
                                                       - 301
                                                       - 302
+                                                      - 303
+                                                      - 307
+                                                      - 308
                                                       type: integer
                                                   type: object
                                                 responseHeaderModifier:
@@ -14762,6 +14824,7 @@ spec:
                                                   - RequestRedirect
                                                   - URLRewrite
                                                   - ExtensionRef
+                                                  - CORS
                                                   type: string
                                                 urlRewrite:
                                                   properties:
@@ -14816,6 +14879,14 @@ spec:
                                               - type
                                               type: object
                                               x-kubernetes-validations:
+                                              - message: filter.cors must be nil if
+                                                  the filter.type is not CORS
+                                                rule: '!(has(self.cors) && self.type
+                                                  != ''CORS'')'
+                                              - message: filter.cors must be specified
+                                                  for CORS filter.type
+                                                rule: '!(!has(self.cors) && self.type
+                                                  == ''CORS'')'
                                               - message: filter.requestHeaderModifier
                                                   must be nil if the filter.type is
                                                   not RequestHeaderModifier
@@ -14881,6 +14952,9 @@ spec:
                                                 but not both
                                               rule: '!(self.exists(f, f.type == ''RequestRedirect'')
                                                 && self.exists(f, f.type == ''URLRewrite''))'
+                                            - message: CORS filter cannot be repeated
+                                              rule: self.filter(f, f.type == 'CORS').size()
+                                                <= 1
                                             - message: RequestHeaderModifier filter
                                                 cannot be repeated
                                               rule: self.filter(f, f.type == 'RequestHeaderModifier').size()
@@ -14954,6 +15028,11 @@ spec:
                                                 maxItems: 64
                                                 type: array
                                                 x-kubernetes-list-type: set
+                                                x-kubernetes-validations:
+                                                - message: AllowHeaders cannot contain
+                                                    '*' alongside other methods
+                                                  rule: '!(''*'' in self && self.size()
+                                                    > 1)'
                                               allowMethods:
                                                 items:
                                                   enum:
@@ -14980,7 +15059,7 @@ spec:
                                                 items:
                                                   maxLength: 253
                                                   minLength: 1
-                                                  pattern: (^\*$)|(^([a-zA-Z][a-zA-Z0-9+\-.]+):\/\/([^:/?#]+)(:([0-9]{1,5}))?$)
+                                                  pattern: (^\*$)|(^(http(s)?):\/\/(((\*\.)?([a-zA-Z0-9\-]+\.)*[a-zA-Z0-9-]+|\*)(:([0-9]{1,5}))?)$)
                                                   type: string
                                                 maxItems: 64
                                                 type: array
@@ -15302,6 +15381,9 @@ spec:
                                                 enum:
                                                 - 301
                                                 - 302
+                                                - 303
+                                                - 307
+                                                - 308
                                                 type: integer
                                             type: object
                                           responseHeaderModifier:
@@ -15363,6 +15445,7 @@ spec:
                                             - RequestRedirect
                                             - URLRewrite
                                             - ExtensionRef
+                                            - CORS
                                             type: string
                                           urlRewrite:
                                             properties:
@@ -15415,6 +15498,14 @@ spec:
                                         - type
                                         type: object
                                         x-kubernetes-validations:
+                                        - message: filter.cors must be nil if the
+                                            filter.type is not CORS
+                                          rule: '!(has(self.cors) && self.type !=
+                                            ''CORS'')'
+                                        - message: filter.cors must be specified for
+                                            CORS filter.type
+                                          rule: '!(!has(self.cors) && self.type ==
+                                            ''CORS'')'
                                         - message: filter.requestHeaderModifier must
                                             be nil if the filter.type is not RequestHeaderModifier
                                           rule: '!(has(self.requestHeaderModifier)
@@ -15474,6 +15565,9 @@ spec:
                                           both
                                         rule: '!(self.exists(f, f.type == ''RequestRedirect'')
                                           && self.exists(f, f.type == ''URLRewrite''))'
+                                      - message: CORS filter cannot be repeated
+                                        rule: self.filter(f, f.type == 'CORS').size()
+                                          <= 1
                                       - message: RequestHeaderModifier filter cannot
                                           be repeated
                                         rule: self.filter(f, f.type == 'RequestHeaderModifier').size()
@@ -15688,6 +15782,10 @@ spec:
                                         rule: '!has(self.cookieConfig) || !has(self.cookieConfig.lifetimeType)
                                           || self.cookieConfig.lifetimeType != ''Permanent''
                                           || has(self.absoluteTimeout)'
+                                      - message: cookieConfig can only be set with
+                                          type Cookie
+                                        rule: '!has(self.cookieConfig) || self.type
+                                          == ''Cookie'''
                                     timeouts:
                                       properties:
                                         backendRequest:
@@ -15750,6 +15848,7 @@ spec:
                                       || self.matches[0].path.type != ''PathPrefix'')
                                       ? false : true) : true'
                                 maxItems: 16
+                                minItems: 1
                                 type: array
                                 x-kubernetes-list-type: atomic
                                 x-kubernetes-validations:
@@ -35590,6 +35689,12 @@ spec:
                                                       maxItems: 64
                                                       type: array
                                                       x-kubernetes-list-type: set
+                                                      x-kubernetes-validations:
+                                                      - message: AllowHeaders cannot
+                                                          contain '*' alongside other
+                                                          methods
+                                                        rule: '!(''*'' in self &&
+                                                          self.size() > 1)'
                                                     allowMethods:
                                                       items:
                                                         enum:
@@ -35617,7 +35722,7 @@ spec:
                                                       items:
                                                         maxLength: 253
                                                         minLength: 1
-                                                        pattern: (^\*$)|(^([a-zA-Z][a-zA-Z0-9+\-.]+):\/\/([^:/?#]+)(:([0-9]{1,5}))?$)
+                                                        pattern: (^\*$)|(^(http(s)?):\/\/(((\*\.)?([a-zA-Z0-9\-]+\.)*[a-zA-Z0-9-]+|\*)(:([0-9]{1,5}))?)$)
                                                         type: string
                                                       maxItems: 64
                                                       type: array
@@ -35944,6 +36049,9 @@ spec:
                                                       enum:
                                                       - 301
                                                       - 302
+                                                      - 303
+                                                      - 307
+                                                      - 308
                                                       type: integer
                                                   type: object
                                                 responseHeaderModifier:
@@ -36005,6 +36113,7 @@ spec:
                                                   - RequestRedirect
                                                   - URLRewrite
                                                   - ExtensionRef
+                                                  - CORS
                                                   type: string
                                                 urlRewrite:
                                                   properties:
@@ -36059,6 +36168,14 @@ spec:
                                               - type
                                               type: object
                                               x-kubernetes-validations:
+                                              - message: filter.cors must be nil if
+                                                  the filter.type is not CORS
+                                                rule: '!(has(self.cors) && self.type
+                                                  != ''CORS'')'
+                                              - message: filter.cors must be specified
+                                                  for CORS filter.type
+                                                rule: '!(!has(self.cors) && self.type
+                                                  == ''CORS'')'
                                               - message: filter.requestHeaderModifier
                                                   must be nil if the filter.type is
                                                   not RequestHeaderModifier
@@ -36124,6 +36241,9 @@ spec:
                                                 but not both
                                               rule: '!(self.exists(f, f.type == ''RequestRedirect'')
                                                 && self.exists(f, f.type == ''URLRewrite''))'
+                                            - message: CORS filter cannot be repeated
+                                              rule: self.filter(f, f.type == 'CORS').size()
+                                                <= 1
                                             - message: RequestHeaderModifier filter
                                                 cannot be repeated
                                               rule: self.filter(f, f.type == 'RequestHeaderModifier').size()
@@ -36197,6 +36317,11 @@ spec:
                                                 maxItems: 64
                                                 type: array
                                                 x-kubernetes-list-type: set
+                                                x-kubernetes-validations:
+                                                - message: AllowHeaders cannot contain
+                                                    '*' alongside other methods
+                                                  rule: '!(''*'' in self && self.size()
+                                                    > 1)'
                                               allowMethods:
                                                 items:
                                                   enum:
@@ -36223,7 +36348,7 @@ spec:
                                                 items:
                                                   maxLength: 253
                                                   minLength: 1
-                                                  pattern: (^\*$)|(^([a-zA-Z][a-zA-Z0-9+\-.]+):\/\/([^:/?#]+)(:([0-9]{1,5}))?$)
+                                                  pattern: (^\*$)|(^(http(s)?):\/\/(((\*\.)?([a-zA-Z0-9\-]+\.)*[a-zA-Z0-9-]+|\*)(:([0-9]{1,5}))?)$)
                                                   type: string
                                                 maxItems: 64
                                                 type: array
@@ -36545,6 +36670,9 @@ spec:
                                                 enum:
                                                 - 301
                                                 - 302
+                                                - 303
+                                                - 307
+                                                - 308
                                                 type: integer
                                             type: object
                                           responseHeaderModifier:
@@ -36606,6 +36734,7 @@ spec:
                                             - RequestRedirect
                                             - URLRewrite
                                             - ExtensionRef
+                                            - CORS
                                             type: string
                                           urlRewrite:
                                             properties:
@@ -36635,6 +36764,14 @@ spec:
                                         - type
                                         type: object
                                         x-kubernetes-validations:
+                                        - message: filter.cors must be nil if the
+                                            filter.type is not CORS
+                                          rule: '!(has(self.cors) && self.type !=
+                                            ''CORS'')'
+                                        - message: filter.cors must be specified for
+                                            CORS filter.type
+                                          rule: '!(!has(self.cors) && self.type ==
+                                            ''CORS'')'
                                         - message: filter.requestHeaderModifier must
                                             be nil if the filter.type is not RequestHeaderModifier
                                           rule: '!(has(self.requestHeaderModifier)
@@ -36694,6 +36831,9 @@ spec:
                                           both
                                         rule: '!(self.exists(f, f.type == ''RequestRedirect'')
                                           && self.exists(f, f.type == ''URLRewrite''))'
+                                      - message: CORS filter cannot be repeated
+                                        rule: self.filter(f, f.type == 'CORS').size()
+                                          <= 1
                                       - message: RequestHeaderModifier filter cannot
                                           be repeated
                                         rule: self.filter(f, f.type == 'RequestHeaderModifier').size()
@@ -36855,6 +36995,10 @@ spec:
                                         rule: '!has(self.cookieConfig) || !has(self.cookieConfig.lifetimeType)
                                           || self.cookieConfig.lifetimeType != ''Permanent''
                                           || has(self.absoluteTimeout)'
+                                      - message: cookieConfig can only be set with
+                                          type Cookie
+                                        rule: '!has(self.cookieConfig) || self.type
+                                          == ''Cookie'''
                                     timeouts:
                                       properties:
                                         backendRequest:
@@ -36917,6 +37061,7 @@ spec:
                                       || self.matches[0].path.type != ''PathPrefix'')
                                       ? false : true) : true'
                                 maxItems: 16
+                                minItems: 1
                                 type: array
                                 x-kubernetes-list-type: atomic
                                 x-kubernetes-validations:
@@ -56811,6 +56956,12 @@ spec:
                                                       maxItems: 64
                                                       type: array
                                                       x-kubernetes-list-type: set
+                                                      x-kubernetes-validations:
+                                                      - message: AllowHeaders cannot
+                                                          contain '*' alongside other
+                                                          methods
+                                                        rule: '!(''*'' in self &&
+                                                          self.size() > 1)'
                                                     allowMethods:
                                                       items:
                                                         enum:
@@ -56838,7 +56989,7 @@ spec:
                                                       items:
                                                         maxLength: 253
                                                         minLength: 1
-                                                        pattern: (^\*$)|(^([a-zA-Z][a-zA-Z0-9+\-.]+):\/\/([^:/?#]+)(:([0-9]{1,5}))?$)
+                                                        pattern: (^\*$)|(^(http(s)?):\/\/(((\*\.)?([a-zA-Z0-9\-]+\.)*[a-zA-Z0-9-]+|\*)(:([0-9]{1,5}))?)$)
                                                         type: string
                                                       maxItems: 64
                                                       type: array
@@ -57165,6 +57316,9 @@ spec:
                                                       enum:
                                                       - 301
                                                       - 302
+                                                      - 303
+                                                      - 307
+                                                      - 308
                                                       type: integer
                                                   type: object
                                                 responseHeaderModifier:
@@ -57226,6 +57380,7 @@ spec:
                                                   - RequestRedirect
                                                   - URLRewrite
                                                   - ExtensionRef
+                                                  - CORS
                                                   type: string
                                                 urlRewrite:
                                                   properties:
@@ -57280,6 +57435,14 @@ spec:
                                               - type
                                               type: object
                                               x-kubernetes-validations:
+                                              - message: filter.cors must be nil if
+                                                  the filter.type is not CORS
+                                                rule: '!(has(self.cors) && self.type
+                                                  != ''CORS'')'
+                                              - message: filter.cors must be specified
+                                                  for CORS filter.type
+                                                rule: '!(!has(self.cors) && self.type
+                                                  == ''CORS'')'
                                               - message: filter.requestHeaderModifier
                                                   must be nil if the filter.type is
                                                   not RequestHeaderModifier
@@ -57345,6 +57508,9 @@ spec:
                                                 but not both
                                               rule: '!(self.exists(f, f.type == ''RequestRedirect'')
                                                 && self.exists(f, f.type == ''URLRewrite''))'
+                                            - message: CORS filter cannot be repeated
+                                              rule: self.filter(f, f.type == 'CORS').size()
+                                                <= 1
                                             - message: RequestHeaderModifier filter
                                                 cannot be repeated
                                               rule: self.filter(f, f.type == 'RequestHeaderModifier').size()
@@ -57418,6 +57584,11 @@ spec:
                                                 maxItems: 64
                                                 type: array
                                                 x-kubernetes-list-type: set
+                                                x-kubernetes-validations:
+                                                - message: AllowHeaders cannot contain
+                                                    '*' alongside other methods
+                                                  rule: '!(''*'' in self && self.size()
+                                                    > 1)'
                                               allowMethods:
                                                 items:
                                                   enum:
@@ -57444,7 +57615,7 @@ spec:
                                                 items:
                                                   maxLength: 253
                                                   minLength: 1
-                                                  pattern: (^\*$)|(^([a-zA-Z][a-zA-Z0-9+\-.]+):\/\/([^:/?#]+)(:([0-9]{1,5}))?$)
+                                                  pattern: (^\*$)|(^(http(s)?):\/\/(((\*\.)?([a-zA-Z0-9\-]+\.)*[a-zA-Z0-9-]+|\*)(:([0-9]{1,5}))?)$)
                                                   type: string
                                                 maxItems: 64
                                                 type: array
@@ -57766,6 +57937,9 @@ spec:
                                                 enum:
                                                 - 301
                                                 - 302
+                                                - 303
+                                                - 307
+                                                - 308
                                                 type: integer
                                             type: object
                                           responseHeaderModifier:
@@ -57827,6 +58001,7 @@ spec:
                                             - RequestRedirect
                                             - URLRewrite
                                             - ExtensionRef
+                                            - CORS
                                             type: string
                                           urlRewrite:
                                             properties:
@@ -57879,6 +58054,14 @@ spec:
                                         - type
                                         type: object
                                         x-kubernetes-validations:
+                                        - message: filter.cors must be nil if the
+                                            filter.type is not CORS
+                                          rule: '!(has(self.cors) && self.type !=
+                                            ''CORS'')'
+                                        - message: filter.cors must be specified for
+                                            CORS filter.type
+                                          rule: '!(!has(self.cors) && self.type ==
+                                            ''CORS'')'
                                         - message: filter.requestHeaderModifier must
                                             be nil if the filter.type is not RequestHeaderModifier
                                           rule: '!(has(self.requestHeaderModifier)
@@ -57938,6 +58121,9 @@ spec:
                                           both
                                         rule: '!(self.exists(f, f.type == ''RequestRedirect'')
                                           && self.exists(f, f.type == ''URLRewrite''))'
+                                      - message: CORS filter cannot be repeated
+                                        rule: self.filter(f, f.type == 'CORS').size()
+                                          <= 1
                                       - message: RequestHeaderModifier filter cannot
                                           be repeated
                                         rule: self.filter(f, f.type == 'RequestHeaderModifier').size()
@@ -58153,6 +58339,10 @@ spec:
                                         rule: '!has(self.cookieConfig) || !has(self.cookieConfig.lifetimeType)
                                           || self.cookieConfig.lifetimeType != ''Permanent''
                                           || has(self.absoluteTimeout)'
+                                      - message: cookieConfig can only be set with
+                                          type Cookie
+                                        rule: '!has(self.cookieConfig) || self.type
+                                          == ''Cookie'''
                                     timeouts:
                                       properties:
                                         backendRequest:
@@ -58215,6 +58405,7 @@ spec:
                                       || self.matches[0].path.type != ''PathPrefix'')
                                       ? false : true) : true'
                                 maxItems: 16
+                                minItems: 1
                                 type: array
                                 x-kubernetes-list-type: atomic
                                 x-kubernetes-validations:
@@ -78209,6 +78400,12 @@ spec:
                                                       maxItems: 64
                                                       type: array
                                                       x-kubernetes-list-type: set
+                                                      x-kubernetes-validations:
+                                                      - message: AllowHeaders cannot
+                                                          contain '*' alongside other
+                                                          methods
+                                                        rule: '!(''*'' in self &&
+                                                          self.size() > 1)'
                                                     allowMethods:
                                                       items:
                                                         enum:
@@ -78236,7 +78433,7 @@ spec:
                                                       items:
                                                         maxLength: 253
                                                         minLength: 1
-                                                        pattern: (^\*$)|(^([a-zA-Z][a-zA-Z0-9+\-.]+):\/\/([^:/?#]+)(:([0-9]{1,5}))?$)
+                                                        pattern: (^\*$)|(^(http(s)?):\/\/(((\*\.)?([a-zA-Z0-9\-]+\.)*[a-zA-Z0-9-]+|\*)(:([0-9]{1,5}))?)$)
                                                         type: string
                                                       maxItems: 64
                                                       type: array
@@ -78563,6 +78760,9 @@ spec:
                                                       enum:
                                                       - 301
                                                       - 302
+                                                      - 303
+                                                      - 307
+                                                      - 308
                                                       type: integer
                                                   type: object
                                                 responseHeaderModifier:
@@ -78624,6 +78824,7 @@ spec:
                                                   - RequestRedirect
                                                   - URLRewrite
                                                   - ExtensionRef
+                                                  - CORS
                                                   type: string
                                                 urlRewrite:
                                                   properties:
@@ -78678,6 +78879,14 @@ spec:
                                               - type
                                               type: object
                                               x-kubernetes-validations:
+                                              - message: filter.cors must be nil if
+                                                  the filter.type is not CORS
+                                                rule: '!(has(self.cors) && self.type
+                                                  != ''CORS'')'
+                                              - message: filter.cors must be specified
+                                                  for CORS filter.type
+                                                rule: '!(!has(self.cors) && self.type
+                                                  == ''CORS'')'
                                               - message: filter.requestHeaderModifier
                                                   must be nil if the filter.type is
                                                   not RequestHeaderModifier
@@ -78743,6 +78952,9 @@ spec:
                                                 but not both
                                               rule: '!(self.exists(f, f.type == ''RequestRedirect'')
                                                 && self.exists(f, f.type == ''URLRewrite''))'
+                                            - message: CORS filter cannot be repeated
+                                              rule: self.filter(f, f.type == 'CORS').size()
+                                                <= 1
                                             - message: RequestHeaderModifier filter
                                                 cannot be repeated
                                               rule: self.filter(f, f.type == 'RequestHeaderModifier').size()
@@ -78816,6 +79028,11 @@ spec:
                                                 maxItems: 64
                                                 type: array
                                                 x-kubernetes-list-type: set
+                                                x-kubernetes-validations:
+                                                - message: AllowHeaders cannot contain
+                                                    '*' alongside other methods
+                                                  rule: '!(''*'' in self && self.size()
+                                                    > 1)'
                                               allowMethods:
                                                 items:
                                                   enum:
@@ -78842,7 +79059,7 @@ spec:
                                                 items:
                                                   maxLength: 253
                                                   minLength: 1
-                                                  pattern: (^\*$)|(^([a-zA-Z][a-zA-Z0-9+\-.]+):\/\/([^:/?#]+)(:([0-9]{1,5}))?$)
+                                                  pattern: (^\*$)|(^(http(s)?):\/\/(((\*\.)?([a-zA-Z0-9\-]+\.)*[a-zA-Z0-9-]+|\*)(:([0-9]{1,5}))?)$)
                                                   type: string
                                                 maxItems: 64
                                                 type: array
@@ -79164,6 +79381,9 @@ spec:
                                                 enum:
                                                 - 301
                                                 - 302
+                                                - 303
+                                                - 307
+                                                - 308
                                                 type: integer
                                             type: object
                                           responseHeaderModifier:
@@ -79225,6 +79445,7 @@ spec:
                                             - RequestRedirect
                                             - URLRewrite
                                             - ExtensionRef
+                                            - CORS
                                             type: string
                                           urlRewrite:
                                             properties:
@@ -79277,6 +79498,14 @@ spec:
                                         - type
                                         type: object
                                         x-kubernetes-validations:
+                                        - message: filter.cors must be nil if the
+                                            filter.type is not CORS
+                                          rule: '!(has(self.cors) && self.type !=
+                                            ''CORS'')'
+                                        - message: filter.cors must be specified for
+                                            CORS filter.type
+                                          rule: '!(!has(self.cors) && self.type ==
+                                            ''CORS'')'
                                         - message: filter.requestHeaderModifier must
                                             be nil if the filter.type is not RequestHeaderModifier
                                           rule: '!(has(self.requestHeaderModifier)
@@ -79336,6 +79565,9 @@ spec:
                                           both
                                         rule: '!(self.exists(f, f.type == ''RequestRedirect'')
                                           && self.exists(f, f.type == ''URLRewrite''))'
+                                      - message: CORS filter cannot be repeated
+                                        rule: self.filter(f, f.type == 'CORS').size()
+                                          <= 1
                                       - message: RequestHeaderModifier filter cannot
                                           be repeated
                                         rule: self.filter(f, f.type == 'RequestHeaderModifier').size()
@@ -79551,6 +79783,10 @@ spec:
                                         rule: '!has(self.cookieConfig) || !has(self.cookieConfig.lifetimeType)
                                           || self.cookieConfig.lifetimeType != ''Permanent''
                                           || has(self.absoluteTimeout)'
+                                      - message: cookieConfig can only be set with
+                                          type Cookie
+                                        rule: '!has(self.cookieConfig) || self.type
+                                          == ''Cookie'''
                                     timeouts:
                                       properties:
                                         backendRequest:
@@ -79613,6 +79849,7 @@ spec:
                                       || self.matches[0].path.type != ''PathPrefix'')
                                       ? false : true) : true'
                                 maxItems: 16
+                                minItems: 1
                                 type: array
                                 x-kubernetes-list-type: atomic
                                 x-kubernetes-validations:
